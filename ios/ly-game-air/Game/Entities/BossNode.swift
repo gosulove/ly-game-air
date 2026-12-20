@@ -8,8 +8,8 @@ final class BossNode: SKSpriteNode {
     }
 
     let definition: EnemiesCatalog.BossDefinition
-    private let normalTexture: SKTexture
-    private let damagedTexture: SKTexture
+    private let intactTexture: SKTexture
+    private let phase2DamagedTexture: SKTexture
 
     private(set) var hp: Int
     private(set) var isPhase2: Bool = false
@@ -41,23 +41,23 @@ final class BossNode: SKSpriteNode {
     init(definition: EnemiesCatalog.BossDefinition, sceneSize: CGSize) {
         self.definition = definition
         self.hp = definition.maxHP
-        self.normalTexture = SKTexture(imageNamed: definition.normalSprite)
-        self.normalTexture.filteringMode = .linear
-        self.damagedTexture = SKTexture(imageNamed: definition.damagedSprite)
-        self.damagedTexture.filteringMode = .linear
+        self.intactTexture = SKTexture(imageNamed: definition.normalSprite)
+        self.intactTexture.filteringMode = .linear
+        self.phase2DamagedTexture = SKTexture(imageNamed: definition.damagedSprite)
+        self.phase2DamagedTexture.filteringMode = .linear
 
         let size = CGSize(width: definition.width, height: definition.height)
         self.centerX = sceneSize.width * 0.5
         self.startY = sceneSize.height + size.height * 0.7
         self.hoverY = sceneSize.height * CGFloat(definition.hoverYNormalized)
 
-        super.init(texture: normalTexture, color: .clear, size: size)
+        super.init(texture: intactTexture, color: .clear, size: size)
 
         self.name = "boss_\(definition.id)"
         self.position = CGPoint(x: centerX, y: startY)
         self.zPosition = ZLayer.boss
 
-        let shadow = SKSpriteNode(texture: normalTexture, color: .black, size: CGSize(width: size.width * 0.90, height: size.height * 0.90))
+        let shadow = SKSpriteNode(texture: intactTexture, color: .black, size: CGSize(width: size.width * 0.90, height: size.height * 0.90))
         shadow.colorBlendFactor = 1.0
         shadow.alpha = 0.26
         shadow.position = CGPoint(x: 16, y: -22)
@@ -331,7 +331,7 @@ final class BossNode: SKSpriteNode {
         if !isPhase2 && hp > 0 && hpFraction <= definition.phase2Threshold {
             isPhase2 = true
             newlyEnteredPhase2 = true
-            self.texture = damagedTexture
+            self.texture = phase2DamagedTexture
         }
 
         if hp == 0 {

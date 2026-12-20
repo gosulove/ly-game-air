@@ -57,6 +57,7 @@ jobs:
 
       - name: Build & Run Unit Tests
         run: |
+          set -o pipefail
           xcodebuild test \
             -project ios/ly-game-air.xcodeproj \
             -scheme ly-game-air \

@@ -156,7 +156,7 @@
       "formation": "line_diagonal_right",
       "startXNormalized": 0.18,
       "pattern": "sine",
-      "guaranteedDrop": "coin"
+      "guaranteedDrop": null
     },
     {
       "time": 3.8,
@@ -166,7 +166,7 @@
       "formation": "v_shape",
       "startXNormalized": 0.50,
       "pattern": "straight",
-      "guaranteedDrop": "power"
+      "guaranteedDrop": "coin"
     },
     {
       "time": 6.4,
@@ -176,7 +176,7 @@
       "formation": "line_diagonal_right",
       "startXNormalized": 0.14,
       "pattern": "dive_right",
-      "guaranteedDrop": "coin"
+      "guaranteedDrop": null
     },
     {
       "time": 8.8,
@@ -186,7 +186,7 @@
       "formation": "line_diagonal_left",
       "startXNormalized": 0.84,
       "pattern": "sine",
-      "guaranteedDrop": "coin"
+      "guaranteedDrop": null
     },
     {
       "time": 11.2,
@@ -206,7 +206,7 @@
       "formation": "v_shape",
       "startXNormalized": 0.38,
       "pattern": "straight",
-      "guaranteedDrop": "coin"
+      "guaranteedDrop": null
     },
     {
       "time": 16.4,
@@ -216,7 +216,7 @@
       "formation": "center",
       "startXNormalized": 0.44,
       "pattern": "hover_strafe",
-      "guaranteedDrop": "power"
+      "guaranteedDrop": "coin"
     },
     {
       "time": 18.6,
@@ -226,7 +226,7 @@
       "formation": "line_diagonal_left",
       "startXNormalized": 0.86,
       "pattern": "dive_left",
-      "guaranteedDrop": "coin"
+      "guaranteedDrop": null
     },
     {
       "time": 20.8,
@@ -236,7 +236,7 @@
       "formation": "center",
       "startXNormalized": 0.52,
       "pattern": "slow_advance",
-      "guaranteedDrop": "health"
+      "guaranteedDrop": "power"
     },
     {
       "time": 23.0,
@@ -246,7 +246,7 @@
       "formation": "line_diagonal_right",
       "startXNormalized": 0.16,
       "pattern": "sine",
-      "guaranteedDrop": "coin"
+      "guaranteedDrop": null
     },
     {
       "time": 25.4,
@@ -266,7 +266,7 @@
       "formation": "dual_flank",
       "startXNormalized": 0.50,
       "pattern": "hover_strafe",
-      "guaranteedDrop": "power"
+      "guaranteedDrop": "health"
     },
     {
       "time": 30.8,
@@ -276,7 +276,7 @@
       "formation": "line_diagonal_right",
       "startXNormalized": 0.14,
       "pattern": "dive_right",
-      "guaranteedDrop": "coin"
+      "guaranteedDrop": null
     },
     {
       "time": 33.2,
@@ -286,7 +286,7 @@
       "formation": "spread_row",
       "startXNormalized": 0.50,
       "pattern": "straight",
-      "guaranteedDrop": "coin"
+      "guaranteedDrop": null
     },
     {
       "time": 35.6,
@@ -306,7 +306,7 @@
       "formation": "line_diagonal_left",
       "startXNormalized": 0.86,
       "pattern": "dive_left",
-      "guaranteedDrop": "coin"
+      "guaranteedDrop": null
     },
     {
       "time": 40.4,
@@ -326,7 +326,7 @@
       "formation": "v_shape",
       "startXNormalized": 0.50,
       "pattern": "straight",
-      "guaranteedDrop": "coin"
+      "guaranteedDrop": null
     }
   ]
 }

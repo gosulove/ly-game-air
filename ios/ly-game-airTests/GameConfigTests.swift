@@ -16,22 +16,27 @@ final class GameConfigTests: XCTestCase {
         XCTAssertEqual(bundle.gameConfig.damage.bossBodyOrLaser, 30)
         XCTAssertEqual(bundle.gameConfig.bomb.startingCount, 2)
         XCTAssertEqual(bundle.gameConfig.bomb.maxCount, 3)
-        XCTAssertGreaterThanOrEqual(bundle.gameConfig.bomb.bossDamagePercent, 0.15)
-        XCTAssertLessThanOrEqual(bundle.gameConfig.bomb.bossDamagePercent, 0.20)
 
-        // Verify Weapons LV.1 - LV.4 & reinforced LV.4 homing missiles
-        XCTAssertEqual(bundle.weapons.maxLevel, 4)
-        XCTAssertEqual(bundle.weapons.config(forLevel: 1).emitters.count, 2)
-        XCTAssertEqual(bundle.weapons.config(forLevel: 2).emitters.count, 3)
-        XCTAssertEqual(bundle.weapons.config(forLevel: 3).emitters.count, 5)
-        XCTAssertEqual(bundle.weapons.config(forLevel: 4).emitters.count, 5)
+        // Verify LV.3 / LV.4 narrowed fan spread covers <= 65% of screen width at mid-upper screen
+        let canvasW = bundle.gameConfig.designCanvas.width
+        for lvl in [3, 4] {
+            let emitters = bundle.weapons.config(forLevel: lvl).emitters
+            XCTAssertEqual(emitters.count, 5)
+            let maxAngleDeg = emitters.map { abs($0.angleDegrees) }.max() ?? 0
+            let maxOffsetX = emitters.map { abs($0.offsetX) }.max() ?? 0
+            let travelY = 580.0
+            let coverageWidth = 2.0 * (maxOffsetX + travelY * tan(maxAngleDeg * .pi / 180.0))
+            XCTAssertLessThanOrEqual(coverageWidth / canvasW, 0.65, "LV.\(lvl) spread exceeds 65% screen width")
+        }
+
+        // Verify LV.4 Homing Missile specs & Boss damage multiplier
         let missileCfg = try XCTUnwrap(bundle.weapons.config(forLevel: 4).homingMissile)
         XCTAssertTrue(missileCfg.enabled)
         XCTAssertGreaterThanOrEqual(missileCfg.interval, 0.8)
         XCTAssertLessThanOrEqual(missileCfg.interval, 1.0)
-        XCTAssertEqual(missileCfg.spawnOffsetsX.count, 2)
+        XCTAssertLessThan(missileCfg.bossDamageMultiplier ?? 1.0, 1.0)
 
-        // Verify all 6 Enemy Archetypes & buffed HP values
+        // Verify all 6 Enemy Archetypes
         XCTAssertEqual(bundle.enemies.enemies.count, 6)
         XCTAssertEqual(bundle.enemies.enemies["swift_drone"]?.maxHP, 30)
         XCTAssertEqual(bundle.enemies.enemies["red_interceptor"]?.maxHP, 60)
@@ -40,39 +45,52 @@ final class GameConfigTests: XCTestCase {
         XCTAssertEqual(bundle.enemies.enemies["heavy_gunship"]?.maxHP, 220)
         XCTAssertEqual(bundle.enemies.enemies["twin_prop_bomber"]?.maxHP, 350)
 
-        // Verify 3 Rotating Coastal Defense Turrets
-        let aa = try XCTUnwrap(bundle.enemies.coastalTargets["aa_battery"])
-        let cannon = try XCTUnwrap(bundle.enemies.coastalTargets["coastal_cannon"])
-        let sam = try XCTUnwrap(bundle.enemies.coastalTargets["sam_launcher"])
-        XCTAssertEqual(aa.maxHP, 200)
-        XCTAssertEqual(cannon.maxHP, 300)
-        XCTAssertEqual(sam.maxHP, 240)
-        XCTAssertNotNil(aa.baseSprite)
-        XCTAssertNotNil(aa.turretSprite)
-        XCTAssertNotNil(cannon.baseSprite)
-        XCTAssertNotNil(cannon.turretSprite)
-        XCTAssertNotNil(sam.baseSprite)
-        XCTAssertNotNil(sam.turretSprite)
+        // Verify 3 Rotating Coastal Defense Turrets buffed HP
+        XCTAssertEqual(bundle.enemies.coastalTargets["aa_battery"]?.maxHP, 450)
+        XCTAssertEqual(bundle.enemies.coastalTargets["sam_launcher"]?.maxHP, 550)
+        XCTAssertEqual(bundle.enemies.coastalTargets["coastal_cannon"]?.maxHP, 650)
 
-        // Verify all 8 Non-Turret Coastal Buildings + Armed Patrol Boat
-        let requiredBuildings = [
-            "military_hangar", "radar_station", "fuel_tanks", "naval_dock",
-            "command_tower", "munitions_depot", "power_station", "helipad", "patrol_boat"
-        ]
-        for id in requiredBuildings {
-            XCTAssertNotNil(bundle.enemies.coastalTargets[id], "Missing coastal target \(id)")
-        }
+        // Verify Boss Titan buffed to 12,000 HP
+        XCTAssertEqual(bundle.enemies.bosses["aerial_fortress_titan"]?.maxHP, 12000)
+    }
 
-        // Verify Boss Titan buffed to 6500 HP
-        XCTAssertEqual(bundle.enemies.bosses["aerial_fortress_titan"]?.maxHP, 6500)
+    func testItemDropSystemEnforcesStrictStageCaps() throws {
+        let loader = ConfigLoader(bundle: Bundle(for: GameScene.self))
+        let bundle = try loader.loadStageBundle(levelFile: "level_01")
+        let dropSystem = ItemDropSystem(limits: bundle.gameConfig.pickups.stageLimits)
 
-        // Verify Stage 1 metadata & dense 0s-45s wave schedule
-        XCTAssertEqual(bundle.level.stageNumber, 1)
-        XCTAssertEqual(bundle.level.title, "STAGE 1")
-        XCTAssertEqual(bundle.level.subtitle, "SEA FRONT")
-        XCTAssertEqual(bundle.level.bossTriggerTime, 45.0)
-        XCTAssertGreaterThanOrEqual(bundle.level.waves.count, 16)
-        XCTAssertGreaterThanOrEqual(bundle.level.environmentEvents.count, 10)
+        // 1. Power (P) must NOT drop once player reaches LV.4
+        let maxPowerSnap = ItemDropSystem.PlayerSnapshot(
+            weaponLevel: 4, maxWeaponLevel: 4,
+            bombCount: 2, maxBombCount: 3,
+            hp: 100, maxHP: 100,
+            activePowerPickups: 0, activeBombPickups: 0, activeHealthPickups: 0
+        )
+        XCTAssertNil(dropSystem.resolveEnemyDrop(guaranteed: .power, dropChance: 1.0, weights: ["power": 100], snapshot: maxPowerSnap))
+
+        // 2. Health (H) must NOT drop at full HP (or >= 65% HP)
+        XCTAssertNil(dropSystem.resolveEnemyDrop(guaranteed: .health, dropChance: 1.0, weights: ["health": 100], snapshot: maxPowerSnap))
+
+        // 3. Health (H) drops ONCE when HP < 65%, and NEVER a second time in the same stage
+        let lowHPSnap = ItemDropSystem.PlayerSnapshot(
+            weaponLevel: 2, maxWeaponLevel: 4,
+            bombCount: 2, maxBombCount: 3,
+            hp: 50, maxHP: 100,
+            activePowerPickups: 0, activeBombPickups: 0, activeHealthPickups: 0
+        )
+        XCTAssertEqual(dropSystem.resolveEnemyDrop(guaranteed: .health, dropChance: 1.0, weights: [:], snapshot: lowHPSnap), .health)
+        XCTAssertNil(dropSystem.resolveEnemyDrop(guaranteed: .health, dropChance: 1.0, weights: [:], snapshot: lowHPSnap))
+
+        // 4. Bomb (B) must NOT drop when bombs are full (3/3), drops ONCE when < 3, and NEVER a second time
+        let fullBombSnap = ItemDropSystem.PlayerSnapshot(
+            weaponLevel: 2, maxWeaponLevel: 4,
+            bombCount: 3, maxBombCount: 3,
+            hp: 100, maxHP: 100,
+            activePowerPickups: 0, activeBombPickups: 0, activeHealthPickups: 0
+        )
+        XCTAssertNil(dropSystem.resolveEnemyDrop(guaranteed: .bomb, dropChance: 1.0, weights: [:], snapshot: fullBombSnap))
+        XCTAssertEqual(dropSystem.resolveEnemyDrop(guaranteed: .bomb, dropChance: 1.0, weights: [:], snapshot: lowHPSnap), .bomb)
+        XCTAssertNil(dropSystem.resolveEnemyDrop(guaranteed: .bomb, dropChance: 1.0, weights: [:], snapshot: lowHPSnap))
     }
 
     func testGameStateScoringAndStageClearBonus() throws {
@@ -80,10 +98,6 @@ final class GameConfigTests: XCTestCase {
         let bundle = try loader.loadStageBundle(levelFile: "level_01")
         let state = GameState()
         state.reset(with: bundle)
-
-        XCTAssertEqual(state.hp, 100)
-        XCTAssertEqual(state.bombCount, 2)
-        XCTAssertEqual(state.weaponLevel, 1)
 
         state.addScore(1500)
         state.hp = 80

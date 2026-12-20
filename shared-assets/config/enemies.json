@@ -16,12 +16,12 @@
       "bulletPattern": "single_aimed",
       "bulletSprite": "enemy_bullet_red",
       "bulletSize": 13.0,
-      "dropChance": 0.28,
+      "dropChance": 0.10,
       "dropWeights": {
-        "coin": 65,
-        "power": 18,
-        "health": 10,
-        "bomb": 7
+        "coin": 96,
+        "power": 0,
+        "health": 2,
+        "bomb": 2
       }
     },
     "red_interceptor": {
@@ -40,12 +40,12 @@
       "bulletPattern": "double_forward",
       "bulletSprite": "enemy_bullet_red",
       "bulletSize": 13.0,
-      "dropChance": 0.36,
+      "dropChance": 0.12,
       "dropWeights": {
-        "coin": 55,
-        "power": 25,
-        "health": 12,
-        "bomb": 8
+        "coin": 92,
+        "power": 4,
+        "health": 2,
+        "bomb": 2
       }
     },
     "stealth_dart": {
@@ -64,12 +64,12 @@
       "bulletPattern": "double_aimed",
       "bulletSprite": "enemy_bullet_red",
       "bulletSize": 13.0,
-      "dropChance": 0.42,
+      "dropChance": 0.14,
       "dropWeights": {
-        "coin": 50,
-        "power": 28,
-        "health": 12,
-        "bomb": 10
+        "coin": 88,
+        "power": 6,
+        "health": 3,
+        "bomb": 3
       }
     },
     "tactical_helicopter": {
@@ -88,12 +88,12 @@
       "bulletPattern": "fan_3",
       "bulletSprite": "enemy_bullet_red",
       "bulletSize": 14.0,
-      "dropChance": 0.58,
+      "dropChance": 0.22,
       "dropWeights": {
-        "coin": 40,
-        "power": 30,
-        "health": 20,
-        "bomb": 10
+        "coin": 76,
+        "power": 12,
+        "health": 8,
+        "bomb": 4
       }
     },
     "heavy_gunship": {
@@ -112,12 +112,12 @@
       "bulletPattern": "fan_4_heavy",
       "bulletSprite": "enemy_bullet_red",
       "bulletSize": 14.5,
-      "dropChance": 0.72,
+      "dropChance": 0.32,
       "dropWeights": {
-        "coin": 30,
-        "power": 35,
-        "health": 20,
-        "bomb": 15
+        "coin": 58,
+        "power": 24,
+        "health": 10,
+        "bomb": 8
       }
     },
     "twin_prop_bomber": {
@@ -136,12 +136,12 @@
       "bulletPattern": "fan_5",
       "bulletSprite": "enemy_bullet_red",
       "bulletSize": 14.0,
-      "dropChance": 0.88,
+      "dropChance": 0.45,
       "dropWeights": {
-        "coin": 24,
-        "power": 38,
-        "health": 22,
-        "bomb": 16
+        "coin": 46,
+        "power": 30,
+        "health": 14,
+        "bomb": 10
       }
     }
   },
@@ -149,8 +149,8 @@
     "aa_battery": {
       "id": "aa_battery",
       "displayName": "Anti-Aircraft Battery",
-      "maxHP": 200,
-      "score": 600,
+      "maxHP": 450,
+      "score": 750,
       "sprite": "building_aa_battery",
       "baseSprite": "building_aa_battery_base",
       "turretSprite": "building_aa_battery_turret",
@@ -162,14 +162,14 @@
       "bulletSpeed": 210.0,
       "bulletSprite": "enemy_bullet_red",
       "bulletSize": 13.5,
-      "dropChance": 0.65,
+      "dropChance": 0.25,
       "deathEffect": null
     },
     "coastal_cannon": {
       "id": "coastal_cannon",
       "displayName": "Coastal Heavy Cannon",
-      "maxHP": 300,
-      "score": 900,
+      "maxHP": 650,
+      "score": 1100,
       "sprite": "building_coastal_cannon",
       "baseSprite": "building_coastal_cannon_base",
       "turretSprite": "building_coastal_cannon_turret",
@@ -181,14 +181,14 @@
       "bulletSpeed": 255.0,
       "bulletSprite": "enemy_cannon_shell",
       "bulletSize": 17.5,
-      "dropChance": 0.78,
+      "dropChance": 0.35,
       "deathEffect": null
     },
     "sam_launcher": {
       "id": "sam_launcher",
       "displayName": "SAM Missile Launcher",
-      "maxHP": 240,
-      "score": 850,
+      "maxHP": 550,
+      "score": 1000,
       "sprite": "building_sam_launcher",
       "baseSprite": "building_sam_launcher_base",
       "turretSprite": "building_sam_launcher_turret",
@@ -200,7 +200,7 @@
       "bulletSpeed": 155.0,
       "bulletSprite": "enemy_sam_missile",
       "bulletSize": 16.0,
-      "dropChance": 0.75,
+      "dropChance": 0.30,
       "deathEffect": null
     },
     "military_hangar": {
@@ -219,7 +219,7 @@
       "bulletSpeed": 0.0,
       "bulletSprite": "enemy_bullet_red",
       "bulletSize": 13.0,
-      "dropChance": 0.55,
+      "dropChance": 0.18,
       "deathEffect": null
     },
     "radar_station": {
@@ -238,7 +238,7 @@
       "bulletSpeed": 0.0,
       "bulletSprite": "enemy_bullet_red",
       "bulletSize": 13.0,
-      "dropChance": 0.55,
+      "dropChance": 0.18,
       "deathEffect": null
     },
     "fuel_tanks": {
@@ -257,7 +257,7 @@
       "bulletSpeed": 0.0,
       "bulletSprite": "enemy_bullet_red",
       "bulletSize": 13.0,
-      "dropChance": 0.60,
+      "dropChance": 0.22,
       "deathEffect": "chain_detonation"
     },
     "naval_dock": {
@@ -314,7 +314,7 @@
       "bulletSpeed": 0.0,
       "bulletSprite": "enemy_bullet_red",
       "bulletSize": 13.0,
-      "dropChance": 0.70,
+      "dropChance": 0.28,
       "deathEffect": "chain_detonation"
     },
     "power_station": {
@@ -333,7 +333,7 @@
       "bulletSpeed": 0.0,
       "bulletSprite": "enemy_bullet_red",
       "bulletSize": 13.0,
-      "dropChance": 0.65,
+      "dropChance": 0.22,
       "deathEffect": "electric_burst"
     },
     "helipad": {
@@ -352,7 +352,7 @@
       "bulletSpeed": 0.0,
       "bulletSprite": "enemy_bullet_red",
       "bulletSize": 13.0,
-      "dropChance": 0.45,
+      "dropChance": 0.16,
       "deathEffect": null
     },
     "patrol_boat": {
@@ -371,7 +371,7 @@
       "bulletSpeed": 198.0,
       "bulletSprite": "enemy_bullet_red",
       "bulletSize": 13.0,
-      "dropChance": 0.60,
+      "dropChance": 0.22,
       "deathEffect": null
     }
   },
@@ -381,8 +381,8 @@
       "displayName": "AERIAL FORTRESS TITAN (BF-99)",
       "shortName": "AERIAL FORTRESS TITAN",
       "codeName": "BF-99",
-      "maxHP": 6500,
-      "score": 15000,
+      "maxHP": 12000,
+      "score": 20000,
       "normalSprite": "boss_titan_normal",
       "damagedSprite": "boss_titan_damaged",
       "width": 310.0,

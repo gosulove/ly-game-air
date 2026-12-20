@@ -69,6 +69,7 @@ final class WeaponSystem {
                         position: pos,
                         velocity: vel,
                         damage: missileCfg.damage,
+                        bossDamageMultiplier: missileCfg.bossDamageMultiplier ?? 1.0,
                         isPlayerProjectile: true,
                         isHoming: true,
                         turnRateDegreesPerSecond: missileCfg.turnRateDegreesPerSecond

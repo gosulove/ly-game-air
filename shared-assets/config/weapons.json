@@ -35,9 +35,9 @@
       "fireInterval": 0.14,
       "emitters": [
         {
-          "offsetX": -10.0,
+          "offsetX": -9.0,
           "offsetY": 22.0,
-          "angleDegrees": -15.0,
+          "angleDegrees": -8.5,
           "damage": 9,
           "speed": 800.0,
           "sprite": "bullet_lv2",
@@ -55,9 +55,9 @@
           "height": 32.0
         },
         {
-          "offsetX": 10.0,
+          "offsetX": 9.0,
           "offsetY": 22.0,
-          "angleDegrees": 15.0,
+          "angleDegrees": 8.5,
           "damage": 9,
           "speed": 800.0,
           "sprite": "bullet_lv2",
@@ -73,9 +73,9 @@
       "fireInterval": 0.135,
       "emitters": [
         {
-          "offsetX": -14.0,
+          "offsetX": -12.0,
           "offsetY": 18.0,
-          "angleDegrees": -17.5,
+          "angleDegrees": -10.0,
           "damage": 14,
           "speed": 790.0,
           "sprite": "bullet_lv3_wing",
@@ -83,9 +83,9 @@
           "height": 32.0
         },
         {
-          "offsetX": -7.0,
+          "offsetX": -6.0,
           "offsetY": 24.0,
-          "angleDegrees": -8.5,
+          "angleDegrees": -5.0,
           "damage": 10,
           "speed": 820.0,
           "sprite": "bullet_lv3_center",
@@ -103,9 +103,9 @@
           "height": 34.0
         },
         {
-          "offsetX": 7.0,
+          "offsetX": 6.0,
           "offsetY": 24.0,
-          "angleDegrees": 8.5,
+          "angleDegrees": 5.0,
           "damage": 10,
           "speed": 820.0,
           "sprite": "bullet_lv3_center",
@@ -113,9 +113,9 @@
           "height": 32.0
         },
         {
-          "offsetX": 14.0,
+          "offsetX": 12.0,
           "offsetY": 18.0,
-          "angleDegrees": 17.5,
+          "angleDegrees": 10.0,
           "damage": 14,
           "speed": 790.0,
           "sprite": "bullet_lv3_wing",
@@ -131,9 +131,9 @@
       "fireInterval": 0.125,
       "emitters": [
         {
-          "offsetX": -15.0,
+          "offsetX": -12.0,
           "offsetY": 18.0,
-          "angleDegrees": -17.5,
+          "angleDegrees": -10.0,
           "damage": 15,
           "speed": 820.0,
           "sprite": "bullet_lv3_wing",
@@ -141,9 +141,9 @@
           "height": 34.0
         },
         {
-          "offsetX": -8.0,
+          "offsetX": -6.0,
           "offsetY": 24.0,
-          "angleDegrees": -8.5,
+          "angleDegrees": -5.0,
           "damage": 12,
           "speed": 840.0,
           "sprite": "bullet_lv4_heavy",
@@ -161,9 +161,9 @@
           "height": 36.0
         },
         {
-          "offsetX": 8.0,
+          "offsetX": 6.0,
           "offsetY": 24.0,
-          "angleDegrees": 8.5,
+          "angleDegrees": 5.0,
           "damage": 12,
           "speed": 840.0,
           "sprite": "bullet_lv4_heavy",
@@ -171,9 +171,9 @@
           "height": 34.0
         },
         {
-          "offsetX": 15.0,
+          "offsetX": 12.0,
           "offsetY": 18.0,
-          "angleDegrees": 17.5,
+          "angleDegrees": 10.0,
           "damage": 15,
           "speed": 820.0,
           "sprite": "bullet_lv3_wing",
@@ -185,6 +185,7 @@
         "enabled": true,
         "interval": 0.85,
         "damage": 65,
+        "bossDamageMultiplier": 0.55,
         "speed": 520.0,
         "turnRateDegreesPerSecond": 340.0,
         "sprite": "homing_missile",

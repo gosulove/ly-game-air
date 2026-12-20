@@ -55,6 +55,13 @@ struct GameConfig: Codable {
         let coin: String
     }
 
+    struct StageDropLimits: Codable {
+        let maxBombDropsPerStage: Int
+        let maxHealthDropsPerStage: Int
+        let healthDropHPThreshold: Double
+        let suppressPowerAtMaxLevel: Bool
+    }
+
     struct PickupsConfig: Codable {
         let fallSpeed: Double
         let magnetRadius: Double
@@ -63,6 +70,7 @@ struct GameConfig: Codable {
         let healthRestoreAmount: Int
         let coinScore: Int
         let size: Double
+        let stageLimits: StageDropLimits
         let sprites: PickupSprites
     }
 
@@ -97,6 +105,7 @@ struct WeaponsConfig: Codable {
         let enabled: Bool
         let interval: Double
         let damage: Int
+        let bossDamageMultiplier: Double?
         let speed: Double
         let turnRateDegreesPerSecond: Double
         let sprite: String

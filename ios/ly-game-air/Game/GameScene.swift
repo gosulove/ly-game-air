@@ -18,6 +18,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
     private var environmentScroller: EnvironmentScroller!
     private var weaponSystem: WeaponSystem!
     private var waveSpawner: WaveSpawner!
+    private var itemDropSystem: ItemDropSystem!
     private var vfx: VFXManager!
 
     private var lastUpdateTime: TimeInterval = 0
@@ -55,6 +56,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         environmentScroller = EnvironmentScroller(worldNode: worldNode, level: bundle.level, enemiesCatalog: bundle.enemies)
         weaponSystem = WeaponSystem(config: bundle.weapons)
         waveSpawner = WaveSpawner(level: bundle.level, catalog: bundle.enemies)
+        itemDropSystem = ItemDropSystem(limits: bundle.gameConfig.pickups.stageLimits)
 
         impactLight.prepare()
         impactMedium.prepare()
@@ -87,6 +89,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         environmentScroller.setup(sceneSize: size)
         weaponSystem.reset()
         waveSpawner.reset()
+        itemDropSystem.reset()
 
         let pCfg = bundle.gameConfig.player
         player = PlayerNode(config: pCfg)
@@ -643,7 +646,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
                 bullet.removeFromParent()
                 vfx.spawnHitSpark(at: hitPos)
                 ArcadeAudioEngine.shared.play(.enemyHit)
-                damageBoss(bullet.damage)
+                damageBoss(bullet.damageAgainstBoss)
             }
             return
         }
@@ -676,6 +679,31 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
 
     // MARK: - Destruction, Pickups & Player Damage
 
+    private func currentDropSnapshot() -> ItemDropSystem.PlayerSnapshot {
+        var activePower = 0
+        var activeBomb = 0
+        var activeHealth = 0
+        for p in pickups where p.parent != nil {
+            switch p.kind {
+            case .power: activePower += 1
+            case .bomb: activeBomb += 1
+            case .health: activeHealth += 1
+            case .coin: break
+            }
+        }
+        return ItemDropSystem.PlayerSnapshot(
+            weaponLevel: gameState.weaponLevel,
+            maxWeaponLevel: bundle.weapons.maxLevel,
+            bombCount: gameState.bombCount,
+            maxBombCount: gameState.maxBombCount,
+            hp: gameState.hp,
+            maxHP: gameState.maxHP,
+            activePowerPickups: activePower,
+            activeBombPickups: activeBomb,
+            activeHealthPickups: activeHealth
+        )
+    }
+
     private func handleEnemyDestroyed(_ enemy: EnemyNode) {
         let pos = enemy.position
         let scale: CGFloat = (enemy.definition.tier == .medium) ? 1.35 : 0.92
@@ -690,7 +718,12 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         gameState.addScore(enemy.definition.score)
         gameState.kills += 1
 
-        if let dropKind = selectDrop(guaranteed: enemy.guaranteedDrop, chance: enemy.definition.dropChance, weights: enemy.definition.dropWeights) {
+        if let dropKind = itemDropSystem.resolveEnemyDrop(
+            guaranteed: enemy.guaranteedDrop,
+            dropChance: enemy.definition.dropChance,
+            weights: enemy.definition.dropWeights,
+            snapshot: currentDropSnapshot()
+        ) {
             spawnPickup(kind: dropKind, at: pos)
         }
 
@@ -723,7 +756,6 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
             vfx.spawnFloatingText("CHAIN BLAST +\(target.definition.score)", at: pos, color: UIColor(red: 1.0, green: 0.62, blue: 0.18, alpha: 1.0), fontSize: 15)
             impactHeavy.impactOccurred()
 
-            // Deal splash damage (140) to nearby air enemies and adjacent coastal targets
             let splashRadius: CGFloat = 115.0
             for enemy in enemies where !enemy.isDead {
                 if hypot(enemy.position.x - pos.x, enemy.position.y - pos.y) <= splashRadius {
@@ -740,8 +772,12 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
                 }
             }
 
-            if Double.random(in: 0...1) <= target.definition.dropChance {
-                spawnPickup(kind: .power, at: pos)
+            if let drop = itemDropSystem.resolveCoastalDrop(
+                dropChance: target.definition.dropChance,
+                preferPower: true,
+                snapshot: currentDropSnapshot()
+            ) {
+                spawnPickup(kind: drop, at: pos)
             }
 
         case "electric_burst":
@@ -752,8 +788,10 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
             ArcadeAudioEngine.shared.play(.electricExplosion)
             impactMedium.impactOccurred()
 
-            if Double.random(in: 0...1) <= target.definition.dropChance {
-                let drop: PickupKind = (gameState.hp < 75) ? .health : .coin
+            if let drop = itemDropSystem.resolveCoastalDrop(
+                dropChance: target.definition.dropChance,
+                snapshot: currentDropSnapshot()
+            ) {
                 spawnPickup(kind: drop, at: pos)
             }
 
@@ -764,30 +802,13 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
             ArcadeAudioEngine.shared.play(.explosionLarge)
             impactMedium.impactOccurred()
 
-            if Double.random(in: 0...1) <= target.definition.dropChance {
-                let roll = Double.random(in: 0...1)
-                let kind: PickupKind = (roll < 0.45) ? .coin : (roll < 0.72 ? (gameState.hp < 75 ? .health : .power) : .bomb)
-                spawnPickup(kind: kind, at: pos)
+            if let drop = itemDropSystem.resolveCoastalDrop(
+                dropChance: target.definition.dropChance,
+                snapshot: currentDropSnapshot()
+            ) {
+                spawnPickup(kind: drop, at: pos)
             }
         }
-    }
-
-    private func selectDrop(guaranteed: PickupKind?, chance: Double, weights: [String: Int]) -> PickupKind? {
-        if let guaranteed {
-            return guaranteed
-        }
-        guard Double.random(in: 0...1) <= chance else { return nil }
-        let total = weights.values.reduce(0, +)
-        guard total > 0 else { return .coin }
-        var roll = Int.random(in: 0..<total)
-        for kind in PickupKind.allCases {
-            let w = weights[kind.rawValue] ?? 0
-            if roll < w {
-                return kind
-            }
-            roll -= w
-        }
-        return .coin
     }
 
     private func spawnPickup(kind: PickupKind, at position: CGPoint) {

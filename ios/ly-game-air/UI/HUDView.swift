@@ -84,14 +84,15 @@ struct HUDView: View {
                     .frame(width: 112)
                     .padding(.top, 4)
 
-                    // Right: HP Segmented Green Bar + 100%
+                    // Right: HP Icon + Segmented Green Bar + 100%
                     HStack(spacing: 4) {
-                        Text("HP")
-                            .font(.system(size: 11, weight: .black, design: .rounded))
-                            .foregroundColor(Color(red: 0.68, green: 0.80, blue: 0.92))
+                        Image("icon_health")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 17, height: 17)
 
                         SegmentedHPBar(percentage: gameState.hpPercentage)
-                            .frame(width: 68, height: 13)
+                            .frame(width: 66, height: 13)
 
                         Text("\(gameState.hpPercentage)%")
                             .font(.system(size: 11.5, weight: .black, design: .monospaced))
@@ -104,9 +105,13 @@ struct HUDView: View {
                 .frame(height: 52)
             }
 
-            // Secondary row: Weapon level pill & subtle Pause button
+            // Secondary row: Weapon level pill with HD golden winged P emblem & subtle Pause button
             HStack {
                 HStack(spacing: 5) {
+                    Image("icon_power")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 20, height: 20)
                     Text("LV.\(gameState.weaponLevel)")
                         .font(.system(size: 10, weight: .black, design: .monospaced))
                         .foregroundColor(.black)

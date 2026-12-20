@@ -2,8 +2,13 @@ import SpriteKit
 
 final class ProjectileNode: SKSpriteNode {
     let damage: Int
+    let bossDamageMultiplier: Double
     let isPlayerProjectile: Bool
     let isHoming: Bool
+
+    var damageAgainstBoss: Int {
+        max(1, Int(round(Double(damage) * bossDamageMultiplier)))
+    }
 
     var velocity: CGVector
     private let speedMagnitude: CGFloat
@@ -18,12 +23,14 @@ final class ProjectileNode: SKSpriteNode {
         position: CGPoint,
         velocity: CGVector,
         damage: Int,
+        bossDamageMultiplier: Double = 1.0,
         isPlayerProjectile: Bool,
         isHoming: Bool = false,
         turnRateDegreesPerSecond: Double = 0,
         maxHomingDuration: TimeInterval = 10.0
     ) {
         self.damage = damage
+        self.bossDamageMultiplier = bossDamageMultiplier
         self.isPlayerProjectile = isPlayerProjectile
         self.isHoming = isHoming
         self.velocity = velocity

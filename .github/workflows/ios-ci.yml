@@ -1,0 +1,77 @@
+name: iOS Build & Test CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build & Test (iOS Simulator)
+    runs-on: macos-15
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Validate Shared Assets & JSON Configs
+        run: |
+          python3 scripts/sync_assets.py --check
+          python3 scripts/sync_assets.py
+
+      - name: Install XcodeGen & Generate Xcode Project
+        run: |
+          brew install xcodegen
+          cd ios
+          xcodegen generate
+
+      - name: Select Available iPhone Simulator
+        id: sim
+        run: |
+          SIM_UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          data = json.load(sys.stdin)['devices']
+          candidates = []
+          for runtime, devices in data.items():
+              if 'iOS' not in runtime:
+                  continue
+              for d in devices:
+                  if d.get('isAvailable') and 'iPhone' in d.get('name', ''):
+                      candidates.append((runtime, d['name'], d['udid']))
+          candidates.sort(reverse=True)
+          print(candidates[0][2] if candidates else '')
+          ")
+          if [ -z "$SIM_UDID" ]; then
+            echo "No available iPhone simulator found"
+            exit 1
+          fi
+          echo "Selected Simulator UDID: $SIM_UDID"
+          echo "udid=$SIM_UDID" >> "$GITHUB_OUTPUT"
+
+      - name: Build & Run Unit Tests
+        run: |
+          xcodebuild test \
+            -project ios/ly-game-air.xcodeproj \
+            -scheme ly-game-air \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee xcodebuild_test.log
+
+      - name: Verify Generic iOS Release Build (iPhone & iPad)
+        run: |
+          xcodebuild build \
+            -project ios/ly-game-air.xcodeproj \
+            -scheme ly-game-air \
+            -destination "generic/platform=iOS" \
+            -configuration Release \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""

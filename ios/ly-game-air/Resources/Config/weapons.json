@@ -1,0 +1,198 @@
+{
+  "maxLevel": 4,
+  "levels": [
+    {
+      "level": 1,
+      "name": "BASE CANNON",
+      "fireInterval": 0.14,
+      "emitters": [
+        {
+          "offsetX": -9.0,
+          "offsetY": 24.0,
+          "angleDegrees": 0.0,
+          "damage": 8,
+          "speed": 780.0,
+          "sprite": "bullet_lv1",
+          "width": 10.0,
+          "height": 28.0
+        },
+        {
+          "offsetX": 9.0,
+          "offsetY": 24.0,
+          "angleDegrees": 0.0,
+          "damage": 8,
+          "speed": 780.0,
+          "sprite": "bullet_lv1",
+          "width": 10.0,
+          "height": 28.0
+        }
+      ],
+      "homingMissile": null
+    },
+    {
+      "level": 2,
+      "name": "TRIPLE SPREAD",
+      "fireInterval": 0.14,
+      "emitters": [
+        {
+          "offsetX": -10.0,
+          "offsetY": 22.0,
+          "angleDegrees": -15.0,
+          "damage": 9,
+          "speed": 800.0,
+          "sprite": "bullet_lv2",
+          "width": 11.0,
+          "height": 30.0
+        },
+        {
+          "offsetX": 0.0,
+          "offsetY": 28.0,
+          "angleDegrees": 0.0,
+          "damage": 11,
+          "speed": 820.0,
+          "sprite": "bullet_lv2",
+          "width": 12.0,
+          "height": 32.0
+        },
+        {
+          "offsetX": 10.0,
+          "offsetY": 22.0,
+          "angleDegrees": 15.0,
+          "damage": 9,
+          "speed": 800.0,
+          "sprite": "bullet_lv2",
+          "width": 11.0,
+          "height": 30.0
+        }
+      ],
+      "homingMissile": null
+    },
+    {
+      "level": 3,
+      "name": "FIVE-WAY FAN",
+      "fireInterval": 0.135,
+      "emitters": [
+        {
+          "offsetX": -14.0,
+          "offsetY": 18.0,
+          "angleDegrees": -17.5,
+          "damage": 14,
+          "speed": 790.0,
+          "sprite": "bullet_lv3_wing",
+          "width": 14.0,
+          "height": 32.0
+        },
+        {
+          "offsetX": -7.0,
+          "offsetY": 24.0,
+          "angleDegrees": -8.5,
+          "damage": 10,
+          "speed": 820.0,
+          "sprite": "bullet_lv3_center",
+          "width": 12.0,
+          "height": 32.0
+        },
+        {
+          "offsetX": 0.0,
+          "offsetY": 28.0,
+          "angleDegrees": 0.0,
+          "damage": 11,
+          "speed": 830.0,
+          "sprite": "bullet_lv3_center",
+          "width": 13.0,
+          "height": 34.0
+        },
+        {
+          "offsetX": 7.0,
+          "offsetY": 24.0,
+          "angleDegrees": 8.5,
+          "damage": 10,
+          "speed": 820.0,
+          "sprite": "bullet_lv3_center",
+          "width": 12.0,
+          "height": 32.0
+        },
+        {
+          "offsetX": 14.0,
+          "offsetY": 18.0,
+          "angleDegrees": 17.5,
+          "damage": 14,
+          "speed": 790.0,
+          "sprite": "bullet_lv3_wing",
+          "width": 14.0,
+          "height": 32.0
+        }
+      ],
+      "homingMissile": null
+    },
+    {
+      "level": 4,
+      "name": "MAX OVERDRIVE",
+      "fireInterval": 0.125,
+      "emitters": [
+        {
+          "offsetX": -15.0,
+          "offsetY": 18.0,
+          "angleDegrees": -17.5,
+          "damage": 15,
+          "speed": 820.0,
+          "sprite": "bullet_lv3_wing",
+          "width": 14.0,
+          "height": 34.0
+        },
+        {
+          "offsetX": -8.0,
+          "offsetY": 24.0,
+          "angleDegrees": -8.5,
+          "damage": 12,
+          "speed": 840.0,
+          "sprite": "bullet_lv4_heavy",
+          "width": 14.0,
+          "height": 34.0
+        },
+        {
+          "offsetX": 0.0,
+          "offsetY": 30.0,
+          "angleDegrees": 0.0,
+          "damage": 14,
+          "speed": 860.0,
+          "sprite": "bullet_lv4_heavy",
+          "width": 15.0,
+          "height": 36.0
+        },
+        {
+          "offsetX": 8.0,
+          "offsetY": 24.0,
+          "angleDegrees": 8.5,
+          "damage": 12,
+          "speed": 840.0,
+          "sprite": "bullet_lv4_heavy",
+          "width": 14.0,
+          "height": 34.0
+        },
+        {
+          "offsetX": 15.0,
+          "offsetY": 18.0,
+          "angleDegrees": 17.5,
+          "damage": 15,
+          "speed": 820.0,
+          "sprite": "bullet_lv3_wing",
+          "width": 14.0,
+          "height": 34.0
+        }
+      ],
+      "homingMissile": {
+        "enabled": true,
+        "interval": 1.5,
+        "damage": 48,
+        "speed": 490.0,
+        "turnRateDegreesPerSecond": 300.0,
+        "sprite": "homing_missile",
+        "width": 15.0,
+        "height": 34.0,
+        "spawnOffsetsX": [-22.0, 22.0],
+        "spawnOffsetY": 4.0
+      }
+    }
+  ]
+}

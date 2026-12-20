@@ -1,0 +1,59 @@
+{
+  "designCanvas": {
+    "width": 390,
+    "height": 844
+  },
+  "player": {
+    "sprite": "player_jet",
+    "width": 52,
+    "height": 64,
+    "maxHP": 100,
+    "startPositionNormalized": {
+      "x": 0.5,
+      "y": 0.16
+    },
+    "touchOffsetY": 62.0,
+    "moveSmoothing": 18.0,
+    "hitboxWidth": 6.0,
+    "hitboxHeight": 6.0,
+    "hitboxOffsetY": 6.0,
+    "hitInvulnerabilityDuration": 1.2,
+    "bankMaxAngleDegrees": 9.0,
+    "screenMarginX": 24.0,
+    "screenMarginBottom": 34.0,
+    "screenMarginTop": 108.0
+  },
+  "damage": {
+    "enemyBullet": 20,
+    "enemyCollision": 25,
+    "bossBodyOrLaser": 30
+  },
+  "bomb": {
+    "startingCount": 2,
+    "maxCount": 3,
+    "invulnerabilityDuration": 1.5,
+    "smallEnemyDamage": 9999,
+    "mediumEnemyDamage": 240,
+    "bossDamagePercent": 0.18,
+    "shockwaveDuration": 0.65
+  },
+  "pickups": {
+    "fallSpeed": 76.0,
+    "magnetRadius": 74.0,
+    "powerMaxLevelBonusScore": 500,
+    "bombFullBonusScore": 300,
+    "healthRestoreAmount": 30,
+    "coinScore": 100,
+    "size": 32.0,
+    "sprites": {
+      "power": "pickup_power",
+      "bomb": "pickup_bomb",
+      "health": "pickup_health",
+      "coin": "pickup_coin"
+    }
+  },
+  "scoring": {
+    "remainingHPBonusMultiplier": 50,
+    "highScoreStorageKey": "ly_game_air_hi_score"
+  }
+}

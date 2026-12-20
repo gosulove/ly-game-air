@@ -1,35 +1,94 @@
 import SpriteKit
 
 final class VFXManager {
+    enum ExplosionStyle {
+        /// Light aircraft (Swift Drone, Stealth Dart): flash -> fireball -> sparks -> smoke ring -> dissipate
+        case light
+        /// Medium aircraft (Red Interceptor, Tactical Helicopter, Heavy Gunship): intense flash -> plume -> hull chunks -> rolling embers
+        case medium
+        /// Heavy Bomber & Boss Titan: chain reaction -> shockwave ring -> engulfing blaze -> tumbling armor & embers
+        case heavy
+        /// Ground buildings & coastal defense turrets: upward detonation pillar -> dome shockwave -> concrete rubble -> mushroom plume -> burning smoke
+        case ground
+    }
+
     private weak var scene: SKScene?
-    private let explosionTextures: [SKTexture]
+    private let lightFrames: [SKTexture]
+    private let mediumFrames: [SKTexture]
+    private let heavyFrames: [SKTexture]
+    private let groundFrames: [SKTexture]
     private let shockwaveTexture: SKTexture
 
     init(scene: SKScene) {
         self.scene = scene
-        self.explosionTextures = ["fx_explosion_1", "fx_explosion_2", "fx_explosion_3"].map {
-            let t = SKTexture(imageNamed: $0)
-            t.filteringMode = .linear
-            return t
+
+        func loadSequence(_ prefix: String, count: Int) -> [SKTexture] {
+            (1...count).map { idx in
+                let t = SKTexture(imageNamed: "\(prefix)_\(idx)")
+                t.filteringMode = .linear
+                return t
+            }
         }
+
+        self.lightFrames = loadSequence("fx_exp_light", count: 5)
+        self.mediumFrames = loadSequence("fx_exp_medium", count: 5)
+        self.heavyFrames = loadSequence("fx_exp_heavy", count: 6)
+        self.groundFrames = loadSequence("fx_exp_ground", count: 5)
+
         self.shockwaveTexture = SKTexture(imageNamed: "fx_bomb_shockwave")
         self.shockwaveTexture.filteringMode = .linear
     }
 
-    func spawnExplosion(at position: CGPoint, scale: CGFloat = 1.0) {
+    func spawnExplosion(at position: CGPoint, style: ExplosionStyle = .medium, scale: CGFloat = 1.0) {
         guard let scene else { return }
-        let node = SKSpriteNode(texture: explosionTextures[0])
+
+        let frames: [SKTexture]
+        let baseDimension: CGFloat
+        let timePerFrame: TimeInterval
+        let allowRandomRotation: Bool
+        let endScale: CGFloat
+
+        switch style {
+        case .light:
+            frames = lightFrames
+            baseDimension = 76
+            timePerFrame = 0.068
+            allowRandomRotation = true
+            endScale = 1.18
+        case .medium:
+            frames = mediumFrames
+            baseDimension = 98
+            timePerFrame = 0.075
+            allowRandomRotation = true
+            endScale = 1.22
+        case .heavy:
+            frames = heavyFrames
+            baseDimension = 144
+            timePerFrame = 0.088
+            allowRandomRotation = false
+            endScale = 1.26
+        case .ground:
+            frames = groundFrames
+            baseDimension = 108
+            timePerFrame = 0.082
+            allowRandomRotation = false
+            endScale = 1.16
+        }
+
+        guard let firstFrame = frames.first else { return }
+        let node = SKSpriteNode(texture: firstFrame)
         node.position = position
-        node.size = CGSize(width: 68 * scale, height: 68 * scale)
-        node.zRotation = CGFloat.random(in: 0...(2 * .pi))
+        node.size = CGSize(width: baseDimension * scale, height: baseDimension * scale)
+        node.zRotation = allowRandomRotation ? CGFloat.random(in: 0...(2 * .pi)) : 0
         node.zPosition = ZLayer.vfx
         scene.addChild(node)
 
-        let anim = SKAction.animate(with: explosionTextures, timePerFrame: 0.085, resize: false, restore: false)
-        let grow = SKAction.scale(to: 1.25, duration: 0.26)
+        let totalDuration = timePerFrame * Double(frames.count)
+        let anim = SKAction.animate(with: frames, timePerFrame: timePerFrame, resize: false, restore: false)
+        let grow = SKAction.scale(to: endScale, duration: totalDuration)
         let fade = SKAction.sequence([
-            SKAction.wait(forDuration: 0.16),
-            SKAction.fadeOut(withDuration: 0.12)
+            SKAction.wait(forDuration: totalDuration * 0.72),
+            SKAction.fadeOut(withDuration: totalDuration * 0.28)
         ])
         node.run(SKAction.sequence([
             SKAction.group([anim, grow, fade]),
@@ -37,12 +96,11 @@ final class VFXManager {
         ]))
     }
 
-    /// Vivid electric blue discharge burst for Power Station destruction.
+    /// Vivid electric blue discharge burst paired with HD ground explosion for Power Station destruction.
     func spawnElectricExplosion(at position: CGPoint) {
         guard let scene else { return }
-        spawnExplosion(at: position, scale: 1.45)
+        spawnExplosion(at: position, style: .ground, scale: 1.15)
 
-        // Bright cyan-blue plasma flash ring
         let ring = SKShapeNode(circleOfRadius: 16)
         ring.fillColor = UIColor(red: 0.30, green: 0.84, blue: 1.0, alpha: 0.55)
         ring.strokeColor = UIColor(red: 0.72, green: 0.96, blue: 1.0, alpha: 1.0)
@@ -59,14 +117,12 @@ final class VFXManager {
             SKAction.removeFromParent()
         ]))
 
-        // 7 jagged radiating electric lightning bolts
         for i in 0..<7 {
             let baseAngle = (2.0 * .pi / 7.0) * CGFloat(i) + CGFloat.random(in: -0.25...0.25)
             let path = CGMutablePath()
             path.move(to: .zero)
-            var dist: CGFloat = 0
             for seg in 1...4 {
-                dist = CGFloat(seg) * CGFloat.random(in: 14...21)
+                let dist = CGFloat(seg) * CGFloat.random(in: 14...21)
                 let jitter = baseAngle + CGFloat.random(in: -0.35...0.35)
                 path.addLine(to: CGPoint(x: cos(jitter) * dist, y: sin(jitter) * dist))
             }
@@ -89,7 +145,6 @@ final class VFXManager {
             ]))
         }
 
-        // Flying blue electric spark motes
         for _ in 0..<14 {
             let spark = SKShapeNode(circleOfRadius: CGFloat.random(in: 2.2...4.0))
             spark.fillColor = UIColor(red: 0.60, green: 0.95, blue: 1.0, alpha: 1.0)
@@ -110,11 +165,10 @@ final class VFXManager {
         }
     }
 
-    /// Dramatic multi-blast chain detonation for Munitions Depot and Fuel Storage Tanks.
+    /// Dramatic multi-blast ground chain detonation for Munitions Depot and Fuel Storage Tanks.
     func spawnChainDetonation(at position: CGPoint, worldNode: SKNode) {
         guard let scene else { return }
 
-        // Local expanding blast wave ring
         let wave = SKSpriteNode(texture: shockwaveTexture)
         wave.position = position
         wave.size = CGSize(width: 36, height: 36)
@@ -129,16 +183,15 @@ final class VFXManager {
             SKAction.removeFromParent()
         ]))
 
-        // 5 staggered overlapping explosions
         for i in 0..<5 {
-            let delay = Double(i) * 0.08
-            let offset = (i == 0) ? CGPoint.zero : CGPoint(x: CGFloat.random(in: -34...34), y: CGFloat.random(in: -28...28))
-            let scale: CGFloat = (i == 0) ? 1.85 : CGFloat.random(in: 1.05...1.55)
+            let delay = Double(i) * 0.085
+            let offset = (i == 0) ? CGPoint.zero : CGPoint(x: CGFloat.random(in: -34...34), y: CGFloat.random(in: -26...26))
+            let scale: CGFloat = (i == 0) ? 1.35 : CGFloat.random(in: 0.85...1.15)
             scene.run(SKAction.sequence([
                 SKAction.wait(forDuration: delay),
                 SKAction.run { [weak self, weak worldNode] in
                     guard let self else { return }
-                    self.spawnExplosion(at: CGPoint(x: position.x + offset.x, y: position.y + offset.y), scale: scale)
+                    self.spawnExplosion(at: CGPoint(x: position.x + offset.x, y: position.y + offset.y), style: .ground, scale: scale)
                     if let worldNode {
                         self.shakeCamera(worldNode: worldNode, intensity: 7.0, duration: 0.16)
                     }
@@ -186,11 +239,9 @@ final class VFXManager {
         ]))
     }
 
-    /// Prominent billowing white smoke trail + vivid golden-orange exhaust flame glow for homing missiles.
     func spawnMissileTrail(at position: CGPoint, isEnemySAM: Bool = false) {
         guard let scene else { return }
 
-        // 1. Billowing bright white smoke puff (clearly legible against deep blue ocean)
         let smokeRadius: CGFloat = isEnemySAM ? 4.2 : 5.2
         let smoke = SKShapeNode(circleOfRadius: smokeRadius)
         smoke.fillColor = UIColor(white: 0.96, alpha: isEnemySAM ? 0.72 : 0.84)
@@ -212,7 +263,6 @@ final class VFXManager {
             SKAction.removeFromParent()
         ]))
 
-        // 2. Bright golden-orange nozzle fire spark
         let flame = SKShapeNode(circleOfRadius: isEnemySAM ? 3.2 : 4.2)
         flame.fillColor = isEnemySAM
             ? UIColor(red: 1.0, green: 0.42, blue: 0.12, alpha: 0.95)

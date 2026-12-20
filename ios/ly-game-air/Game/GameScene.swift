@@ -62,6 +62,48 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         impactMedium.prepare()
         impactHeavy.prepare()
 
+        prepareTitleScreen()
+    }
+
+    /// Runs live ocean & cloud backdrop with zero combat until player taps Start on the title screen.
+    func prepareTitleScreen() {
+        removeAllActions()
+        worldNode.removeAllChildren()
+        worldNode.position = .zero
+
+        enemies.removeAll()
+        coastalTargets.removeAll()
+        playerProjectiles.removeAll()
+        enemyProjectiles.removeAll()
+        pickups.removeAll()
+        boss = nil
+
+        lastUpdateTime = 0
+        stageTime = 0
+        bossWarningTimer = 0
+        introTimer = 0
+        isBombActive = false
+        activeTouch = nil
+        isPaused = false
+
+        gameState.reset(with: bundle, initialPhase: .title)
+        environmentScroller.setup(sceneSize: size)
+        weaponSystem.reset()
+        waveSpawner.reset()
+        itemDropSystem.reset()
+
+        let pCfg = bundle.gameConfig.player
+        player = PlayerNode(config: pCfg)
+        let startX = size.width * CGFloat(pCfg.startPositionNormalized.x)
+        let startY = size.height * CGFloat(pCfg.startPositionNormalized.y)
+        player.position = CGPoint(x: startX, y: startY)
+        player.isHidden = true
+        targetPlayerPosition = CGPoint(x: startX, y: startY)
+        worldNode.addChild(player)
+    }
+
+    func beginMission() {
+        ArcadeAudioEngine.shared.prepareIfNeeded()
         startNewStage()
     }
 
@@ -85,7 +127,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         activeTouch = nil
         isPaused = false
 
-        gameState.reset(with: bundle)
+        gameState.reset(with: bundle, initialPhase: .intro)
         environmentScroller.setup(sceneSize: size)
         weaponSystem.reset()
         waveSpawner.reset()
@@ -151,7 +193,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         switch gameState.phase {
         case .intro, .playing, .bossWarning, .bossBattle:
             return true
-        case .bossDefeated, .stageClear, .gameOver:
+        case .title, .bossDefeated, .stageClear, .gameOver:
             return false
         }
     }
@@ -230,8 +272,14 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
 
         guard !isPaused else { return }
 
-        environmentScroller.update(dt: dt, stageTime: stageTime, sceneSize: size) { [weak self] structure in
+        // Keep ocean and parallax clouds scrolling smoothly behind title screen & gameplay
+        let envTime = (gameState.phase == .title) ? -1.0 : stageTime
+        environmentScroller.update(dt: dt, stageTime: envTime, sceneSize: size) { [weak self] structure in
             self?.coastalTargets.append(structure)
+        }
+
+        if gameState.phase == .title {
+            return
         }
 
         let pCfg = bundle.gameConfig.player
@@ -247,6 +295,9 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         }
 
         switch gameState.phase {
+        case .title:
+            break
+
         case .intro:
             introTimer -= dt
             if introTimer <= 0 {
@@ -535,7 +586,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
 
         if outcome.enteredPhase2 {
             gameState.bossIsPhase2 = true
-            vfx.spawnExplosion(at: activeBoss.position, scale: 1.7)
+            vfx.spawnExplosion(at: activeBoss.position, style: .heavy, scale: 1.15)
             vfx.shakeCamera(worldNode: worldNode, intensity: 10.0, duration: 0.4)
             vfx.spawnFloatingText("CORE EXPOSED!", at: CGPoint(x: activeBoss.position.x, y: activeBoss.position.y - 36), color: UIColor(red: 1.0, green: 0.42, blue: 0.16, alpha: 1.0), fontSize: 18)
             ArcadeAudioEngine.shared.play(.explosionLarge)
@@ -558,7 +609,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         }
         enemyProjectiles.removeAll()
         for enemy in enemies where !enemy.isDead {
-            vfx.spawnExplosion(at: enemy.position, scale: 0.9)
+            vfx.spawnExplosion(at: enemy.position, style: .light, scale: 1.0)
             enemy.removeFromParent()
         }
         enemies.removeAll()
@@ -567,12 +618,13 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         let bossSize = defeatedBoss.size
         var sequence: [SKAction] = []
 
-        for i in 0..<9 {
+        for i in 0..<8 {
             sequence.append(SKAction.run { [weak self] in
                 guard let self else { return }
                 let rx = CGFloat.random(in: -bossSize.width * 0.36...bossSize.width * 0.36)
                 let ry = CGFloat.random(in: -bossSize.height * 0.32...bossSize.height * 0.32)
-                self.vfx.spawnExplosion(at: CGPoint(x: bossPos.x + rx, y: bossPos.y + ry), scale: CGFloat.random(in: 1.1...1.8))
+                let style: VFXManager.ExplosionStyle = (i % 2 == 0) ? .heavy : .medium
+                self.vfx.spawnExplosion(at: CGPoint(x: bossPos.x + rx, y: bossPos.y + ry), style: style, scale: CGFloat.random(in: 0.85...1.25))
                 self.vfx.shakeCamera(worldNode: self.worldNode, intensity: 9.0, duration: 0.18)
                 ArcadeAudioEngine.shared.play(i % 2 == 0 ? .explosionLarge : .explosionSmall)
                 self.impactMedium.impactOccurred()
@@ -582,16 +634,16 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
 
         sequence.append(SKAction.run { [weak self, weak defeatedBoss] in
             guard let self else { return }
-            self.vfx.spawnBombShockwave(at: bossPos, duration: 0.7)
-            self.vfx.spawnExplosion(at: bossPos, scale: 3.0)
-            self.vfx.shakeCamera(worldNode: self.worldNode, intensity: 15.0, duration: 0.5)
+            self.vfx.spawnBombShockwave(at: bossPos, duration: 0.72)
+            self.vfx.spawnExplosion(at: bossPos, style: .heavy, scale: 2.15)
+            self.vfx.shakeCamera(worldNode: self.worldNode, intensity: 15.0, duration: 0.52)
             defeatedBoss?.removeFromParent()
             self.boss = nil
             self.gameState.bossActive = false
             ArcadeAudioEngine.shared.play(.stageClear)
             self.notificationHaptic.notificationOccurred(.success)
         })
-        sequence.append(SKAction.wait(forDuration: 0.85))
+        sequence.append(SKAction.wait(forDuration: 0.90))
         sequence.append(SKAction.run { [weak self] in
             guard let self else { return }
             self.gameState.finalizeStageClear(hpBonusMultiplier: self.bundle.gameConfig.scoring.remainingHPBonusMultiplier)
@@ -706,11 +758,40 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
 
     private func handleEnemyDestroyed(_ enemy: EnemyNode) {
         let pos = enemy.position
-        let scale: CGFloat = (enemy.definition.tier == .medium) ? 1.35 : 0.92
-        vfx.spawnExplosion(at: pos, scale: scale)
+        let expStyle: VFXManager.ExplosionStyle
+        let expScale: CGFloat
+        let playLargeSound: Bool
+
+        switch enemy.definition.id {
+        case "swift_drone", "stealth_dart":
+            expStyle = .light
+            expScale = 1.0
+            playLargeSound = false
+        case "red_interceptor":
+            expStyle = .medium
+            expScale = 0.88
+            playLargeSound = false
+        case "tactical_helicopter", "heavy_gunship":
+            expStyle = .medium
+            expScale = 1.12
+            playLargeSound = true
+        case "twin_prop_bomber":
+            expStyle = .heavy
+            expScale = 1.08
+            playLargeSound = true
+        default:
+            expStyle = (enemy.definition.tier == .medium) ? .medium : .light
+            expScale = 1.0
+            playLargeSound = (enemy.definition.tier == .medium)
+        }
+
+        vfx.spawnExplosion(at: pos, style: expStyle, scale: expScale)
         vfx.spawnFloatingText("+\(enemy.definition.score)", at: pos, color: .white, fontSize: 13)
-        ArcadeAudioEngine.shared.play(enemy.definition.tier == .medium ? .explosionLarge : .explosionSmall)
-        if enemy.definition.tier == .medium {
+        ArcadeAudioEngine.shared.play(playLargeSound ? .explosionLarge : .explosionSmall)
+        if expStyle == .heavy {
+            vfx.shakeCamera(worldNode: worldNode, intensity: 6.5, duration: 0.22)
+            impactMedium.impactOccurred()
+        } else if playLargeSound {
             vfx.shakeCamera(worldNode: worldNode, intensity: 4.5, duration: 0.16)
             impactLight.impactOccurred()
         }
@@ -737,8 +818,8 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
 
         switch target.definition.deathEffect {
         case "coin_shower":
-            // Command Tower: massive coin fountain!
-            vfx.spawnExplosion(at: pos, scale: 1.7)
+            // Command Tower: ground detonation + massive coin fountain!
+            vfx.spawnExplosion(at: pos, style: .ground, scale: 1.25)
             vfx.spawnFloatingText("JACKPOT +\(target.definition.score)", at: pos, color: UIColor(red: 1.0, green: 0.90, blue: 0.25, alpha: 1.0), fontSize: 15)
             vfx.shakeCamera(worldNode: worldNode, intensity: 6.5, duration: 0.22)
             ArcadeAudioEngine.shared.play(.explosionLarge)
@@ -751,7 +832,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
             }
 
         case "chain_detonation":
-            // Munitions Depot & Fuel Tanks: massive chain blast with splash damage!
+            // Munitions Depot & Fuel Tanks: massive ground chain blast with splash damage!
             vfx.spawnChainDetonation(at: pos, worldNode: worldNode)
             vfx.spawnFloatingText("CHAIN BLAST +\(target.definition.score)", at: pos, color: UIColor(red: 1.0, green: 0.62, blue: 0.18, alpha: 1.0), fontSize: 15)
             impactHeavy.impactOccurred()
@@ -781,7 +862,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
             }
 
         case "electric_burst":
-            // Power Station: vivid blue electric arc discharge!
+            // Power Station: vivid blue electric arc discharge + ground blast!
             vfx.spawnElectricExplosion(at: pos)
             vfx.spawnFloatingText("POWER OUT +\(target.definition.score)", at: pos, color: UIColor(red: 0.45, green: 0.92, blue: 1.0, alpha: 1.0), fontSize: 15)
             vfx.shakeCamera(worldNode: worldNode, intensity: 6.5, duration: 0.24)
@@ -796,7 +877,9 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
             }
 
         default:
-            vfx.spawnExplosion(at: pos, scale: 1.55)
+            // Coastal turrets (AA Battery, Coastal Cannon, SAM Launcher), buildings & Patrol Boat
+            let scale: CGFloat = (target.definition.id == "coastal_cannon" || target.definition.id == "sam_launcher") ? 1.25 : 1.08
+            vfx.spawnExplosion(at: pos, style: .ground, scale: scale)
             vfx.spawnFloatingText("+\(target.definition.score)", at: pos, color: UIColor(red: 1.0, green: 0.85, blue: 0.35, alpha: 1.0), fontSize: 14)
             vfx.shakeCamera(worldNode: worldNode, intensity: 5.5, duration: 0.2)
             ArcadeAudioEngine.shared.play(.explosionLarge)
@@ -892,7 +975,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         impactHeavy.impactOccurred()
 
         if gameState.hp <= 0 {
-            vfx.spawnExplosion(at: player.position, scale: 2.0)
+            vfx.spawnExplosion(at: player.position, style: .heavy, scale: 1.3)
             player.isHidden = true
             player.physicsBody = nil
             gameState.phase = .gameOver

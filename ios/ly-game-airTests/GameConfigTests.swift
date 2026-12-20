@@ -107,4 +107,26 @@ final class GameConfigTests: XCTestCase {
         XCTAssertEqual(state.hpBonus, 4000)
         XCTAssertEqual(state.score, 5500)
     }
+
+    func testPlayerProfileStorePersistence() {
+        let suiteName = "com.leongyutrading.lygameair.tests.profile"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defaults.removePersistentDomain(forName: suiteName)
+
+        let store = PlayerProfileStore(defaults: defaults)
+        XCTAssertNil(store.savedName)
+
+        // Blank whitespace should not be saved
+        XCTAssertNil(store.saveName("   "))
+        XCTAssertNil(store.savedName)
+
+        // Valid name persists across re-instantiation
+        XCTAssertEqual(store.saveName("  Ace Pilot  "), "Ace Pilot")
+        let reloadedStore = PlayerProfileStore(defaults: defaults)
+        XCTAssertEqual(reloadedStore.savedName, "Ace Pilot")
+
+        reloadedStore.clearName()
+        XCTAssertNil(reloadedStore.savedName)
+        defaults.removePersistentDomain(forName: suiteName)
+    }
 }

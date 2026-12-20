@@ -2,6 +2,7 @@ import Foundation
 import Combine
 
 enum GamePhase: Equatable {
+    case title
     case intro
     case playing
     case bossWarning
@@ -13,6 +14,7 @@ enum GamePhase: Equatable {
 
 /// Observable bridge between SpriteKit GameScene and SwiftUI HUD overlays.
 final class GameState: ObservableObject {
+    @Published var playerName: String = ""
     @Published var score: Int = 0
     @Published var highScore: Int = 0
     @Published var hp: Int = 100
@@ -24,15 +26,15 @@ final class GameState: ObservableObject {
     @Published var stageTitle: String = "STAGE 1"
     @Published var stageSubtitle: String = "SEA FRONT"
 
-    @Published var phase: GamePhase = .intro
+    @Published var phase: GamePhase = .title
     @Published var isPaused: Bool = false
     @Published var isMuted: Bool = false
 
     @Published var bossActive: Bool = false
     @Published var bossName: String = "AERIAL FORTRESS TITAN"
     @Published var bossCodeName: String = "BF-99"
-    @Published var bossHP: Int = 2500
-    @Published var bossMaxHP: Int = 2500
+    @Published var bossHP: Int = 12000
+    @Published var bossMaxHP: Int = 12000
     @Published var bossIsPhase2: Bool = false
 
     @Published var kills: Int = 0
@@ -52,7 +54,7 @@ final class GameState: ObservableObject {
         return max(0.0, min(1.0, Double(bossHP) / Double(bossMaxHP)))
     }
 
-    func reset(with bundle: GameDataBundle) {
+    func reset(with bundle: GameDataBundle, initialPhase: GamePhase = .intro) {
         highScoreKey = bundle.gameConfig.scoring.highScoreStorageKey
         let storedHigh = UserDefaults.standard.integer(forKey: highScoreKey)
 
@@ -67,7 +69,7 @@ final class GameState: ObservableObject {
         stageTitle = bundle.level.title
         stageSubtitle = bundle.level.subtitle
 
-        phase = .intro
+        phase = initialPhase
         isPaused = false
         bossActive = false
         if let bossDef = bundle.enemies.bosses[bundle.level.bossId] {

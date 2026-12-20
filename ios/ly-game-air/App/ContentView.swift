@@ -7,6 +7,9 @@ struct ContentView: View {
     @State private var bundle: GameDataBundle?
     @State private var loadErrorMessage: String?
     @State private var showDamageFlash = false
+    @State private var savedPlayerName: String? = PlayerProfileStore().savedName
+
+    private let profileStore = PlayerProfileStore()
 
     var body: some View {
         GeometryReader { geo in
@@ -18,75 +21,86 @@ struct ContentView: View {
                     SpriteKitContainer(scene: activeScene)
                         .ignoresSafeArea()
 
-                    // Subtle red edge flash when player takes damage
-                    if showDamageFlash {
-                        Rectangle()
-                            .stroke(Color.red.opacity(0.65), lineWidth: 18)
-                            .ignoresSafeArea()
-                            .allowsHitTesting(false)
-                            .transition(.opacity)
-                    }
-
-                    // Top Arcade HUD + Bottom-Left BOMB Button
-                    VStack(spacing: 0) {
-                        HUDView(gameState: gameState) {
-                            activeScene.setGamePaused(true)
+                    if gameState.phase == .title {
+                        TitleWelcomeView(savedName: savedPlayerName) { enteredName in
+                            if let persisted = profileStore.saveName(enteredName) {
+                                savedPlayerName = persisted
+                                gameState.playerName = persisted
+                            }
+                            activeScene.beginMission()
+                        }
+                        .transition(.opacity)
+                    } else {
+                        // Subtle red edge flash when player takes damage
+                        if showDamageFlash {
+                            Rectangle()
+                                .stroke(Color.red.opacity(0.65), lineWidth: 18)
+                                .ignoresSafeArea()
+                                .allowsHitTesting(false)
+                                .transition(.opacity)
                         }
 
-                        Spacer()
-
-                        HStack {
-                            BombButtonView(
-                                bombCount: gameState.bombCount,
-                                isEnabled: !gameState.isPaused
-                                    && (gameState.phase == .playing
-                                        || gameState.phase == .bossWarning
-                                        || gameState.phase == .bossBattle)
-                            ) {
-                                activeScene.triggerBomb()
+                        // Top Arcade HUD + Bottom-Left BOMB Button
+                        VStack(spacing: 0) {
+                            HUDView(gameState: gameState) {
+                                activeScene.setGamePaused(true)
                             }
-                            .padding(.leading, 18)
-                            .padding(.bottom, 16)
 
                             Spacer()
-                        }
-                    }
 
-                    // Boss Warning Banner
-                    if gameState.phase == .bossWarning {
-                        BossWarningOverlay(
-                            bossDisplayName: "\(gameState.bossName) (\(gameState.bossCodeName))"
-                        )
-                    }
+                            HStack {
+                                BombButtonView(
+                                    bombCount: gameState.bombCount,
+                                    isEnabled: !gameState.isPaused
+                                        && (gameState.phase == .playing
+                                            || gameState.phase == .bossWarning
+                                            || gameState.phase == .bossBattle)
+                                ) {
+                                    activeScene.triggerBomb()
+                                }
+                                .padding(.leading, 18)
+                                .padding(.bottom, 16)
 
-                    // Pause Overlay
-                    if gameState.isPaused && gameState.phase != .stageClear && gameState.phase != .gameOver {
-                        PauseOverlayView(
-                            gameState: gameState,
-                            onResume: {
-                                activeScene.setGamePaused(false)
-                            },
-                            onRestart: {
-                                activeScene.startNewStage()
-                            },
-                            onToggleMute: {
-                                gameState.isMuted.toggle()
-                                ArcadeAudioEngine.shared.isMuted = gameState.isMuted
+                                Spacer()
                             }
-                        )
-                    }
-
-                    // Stage Clear Modal
-                    if gameState.phase == .stageClear {
-                        StageClearView(gameState: gameState) {
-                            activeScene.startNewStage()
                         }
-                    }
 
-                    // Game Over Modal
-                    if gameState.phase == .gameOver {
-                        GameOverView(gameState: gameState) {
-                            activeScene.startNewStage()
+                        // Boss Warning Banner
+                        if gameState.phase == .bossWarning {
+                            BossWarningOverlay(
+                                bossDisplayName: "\(gameState.bossName) (\(gameState.bossCodeName))"
+                            )
+                        }
+
+                        // Pause Overlay
+                        if gameState.isPaused && gameState.phase != .stageClear && gameState.phase != .gameOver {
+                            PauseOverlayView(
+                                gameState: gameState,
+                                onResume: {
+                                    activeScene.setGamePaused(false)
+                                },
+                                onRestart: {
+                                    activeScene.startNewStage()
+                                },
+                                onToggleMute: {
+                                    gameState.isMuted.toggle()
+                                    ArcadeAudioEngine.shared.isMuted = gameState.isMuted
+                                }
+                            )
+                        }
+
+                        // Stage Clear Modal
+                        if gameState.phase == .stageClear {
+                            StageClearView(gameState: gameState) {
+                                activeScene.startNewStage()
+                            }
+                        }
+
+                        // Game Over Modal
+                        if gameState.phase == .gameOver {
+                            GameOverView(gameState: gameState) {
+                                activeScene.startNewStage()
+                            }
                         }
                     }
                 } else if let error = loadErrorMessage {
@@ -102,6 +116,7 @@ struct ContentView: View {
                     }
                 }
             }
+            .animation(.easeInOut(duration: 0.25), value: gameState.phase == .title)
             .onAppear {
                 initializeGameIfNeeded(viewSize: geo.size)
             }
@@ -129,6 +144,8 @@ struct ContentView: View {
 
     private func initializeGameIfNeeded(viewSize: CGSize) {
         guard scene == nil else { return }
+        savedPlayerName = profileStore.savedName
+        gameState.playerName = savedPlayerName ?? ""
         do {
             let loadedBundle = try ConfigLoader.shared.loadStageBundle(levelFile: "level_01")
             self.bundle = loadedBundle

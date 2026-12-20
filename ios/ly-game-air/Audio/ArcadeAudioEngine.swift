@@ -59,7 +59,7 @@ final class ArcadeAudioEngine {
             players.append(node)
         }
 
-        engine.mainMixerNode.outputVolume = 0.38
+        engine.mainMixerNode.outputVolume = 0.62
         buildBuffers(format: format)
 
         do {
@@ -78,8 +78,8 @@ final class ArcadeAudioEngine {
         let minGap: TimeInterval
         switch effect {
         case .playerShot:
-            // Smooth rhythmic throttle so high-rate LV.3/LV.4 auto-fire never overlaps or clips
-            minGap = 0.115
+            // Smooth rhythmic throttle so rapid auto-fire stays crisp and never clips
+            minGap = 0.11
         case .enemyHit:
             minGap = 0.085
         case .missileLaunch:
@@ -102,26 +102,26 @@ final class ArcadeAudioEngine {
     }
 
     private func buildBuffers(format: AVAudioFormat) {
-        // Warm, low-mid rounded cannon pulse (soft sine + gentle 2nd harmonic, low volume, zero harsh buzz)
-        buffers[.playerShot] = makeSoftCannonPulse(format: format, duration: 0.058, startFreq: 340, endFreq: 118, volume: 0.095)
+        // Warm, full-bodied low-mid arcade cannon pulse (louder & punchier, zero harsh buzz)
+        buffers[.playerShot] = makeSoftCannonPulse(format: format, duration: 0.064, startFreq: 355, endFreq: 115, volume: 0.24)
         // Deeper pressurized missile whoosh-thump clearly distinct from main guns
-        buffers[.missileLaunch] = makeMissileWhoosh(format: format, duration: 0.24, startFreq: 260, endFreq: 78, volume: 0.22)
-        // Soft damped metallic tick for bullet impacts (replaces harsh square wave)
-        buffers[.enemyHit] = makeSoftCannonPulse(format: format, duration: 0.036, startFreq: 420, endFreq: 190, volume: 0.075)
-        buffers[.explosionSmall] = makeNoiseSweep(format: format, duration: 0.24, startFreq: 175, endFreq: 44, volume: 0.34, noiseMix: 0.72)
-        buffers[.explosionLarge] = makeNoiseSweep(format: format, duration: 0.54, startFreq: 130, endFreq: 30, volume: 0.48, noiseMix: 0.78)
-        buffers[.electricExplosion] = makeElectricZap(format: format, duration: 0.42, volume: 0.34)
-        buffers[.heavyCannonShot] = makeNoiseSweep(format: format, duration: 0.18, startFreq: 165, endFreq: 52, volume: 0.26, noiseMix: 0.48)
-        buffers[.pickup] = makeChime(format: format, notes: [660, 880], noteDuration: 0.065, volume: 0.24)
-        buffers[.powerUp] = makeChime(format: format, notes: [523, 659, 784, 1046], noteDuration: 0.07, volume: 0.28)
-        buffers[.playerHit] = makeNoiseSweep(format: format, duration: 0.26, startFreq: 220, endFreq: 60, volume: 0.42, noiseMix: 0.62)
-        buffers[.bombBlast] = makeNoiseSweep(format: format, duration: 0.78, startFreq: 150, endFreq: 24, volume: 0.54, noiseMix: 0.80)
-        buffers[.bossWarning] = makeChime(format: format, notes: [440, 311, 440, 311], noteDuration: 0.18, volume: 0.32)
-        buffers[.laserBeam] = makeNoiseSweep(format: format, duration: 0.45, startFreq: 680, endFreq: 210, volume: 0.30, noiseMix: 0.32)
-        buffers[.stageClear] = makeChime(format: format, notes: [523, 659, 784, 1046, 1318], noteDuration: 0.11, volume: 0.30)
+        buffers[.missileLaunch] = makeMissileWhoosh(format: format, duration: 0.24, startFreq: 260, endFreq: 78, volume: 0.30)
+        // Soft damped metallic tick for bullet impacts
+        buffers[.enemyHit] = makeSoftCannonPulse(format: format, duration: 0.038, startFreq: 420, endFreq: 190, volume: 0.13)
+        buffers[.explosionSmall] = makeNoiseSweep(format: format, duration: 0.24, startFreq: 175, endFreq: 44, volume: 0.36, noiseMix: 0.72)
+        buffers[.explosionLarge] = makeNoiseSweep(format: format, duration: 0.54, startFreq: 130, endFreq: 30, volume: 0.50, noiseMix: 0.78)
+        buffers[.electricExplosion] = makeElectricZap(format: format, duration: 0.42, volume: 0.36)
+        buffers[.heavyCannonShot] = makeNoiseSweep(format: format, duration: 0.18, startFreq: 165, endFreq: 52, volume: 0.28, noiseMix: 0.48)
+        buffers[.pickup] = makeChime(format: format, notes: [660, 880], noteDuration: 0.065, volume: 0.26)
+        buffers[.powerUp] = makeChime(format: format, notes: [523, 659, 784, 1046], noteDuration: 0.07, volume: 0.30)
+        buffers[.playerHit] = makeNoiseSweep(format: format, duration: 0.26, startFreq: 220, endFreq: 60, volume: 0.44, noiseMix: 0.62)
+        buffers[.bombBlast] = makeNoiseSweep(format: format, duration: 0.78, startFreq: 150, endFreq: 24, volume: 0.56, noiseMix: 0.80)
+        buffers[.bossWarning] = makeChime(format: format, notes: [440, 311, 440, 311], noteDuration: 0.18, volume: 0.34)
+        buffers[.laserBeam] = makeNoiseSweep(format: format, duration: 0.45, startFreq: 680, endFreq: 210, volume: 0.32, noiseMix: 0.32)
+        buffers[.stageClear] = makeChime(format: format, notes: [523, 659, 784, 1046, 1318], noteDuration: 0.11, volume: 0.32)
     }
 
-    /// Rounded low-pass arcade cannon pulse with smooth attack/decay and zero harsh high harmonics.
+    /// Rounded low-pass arcade cannon pulse with crisp punch and soft-clipping protection.
     private func makeSoftCannonPulse(
         format: AVAudioFormat,
         duration: Double,
@@ -136,17 +136,18 @@ final class ArcadeAudioEngine {
 
         var phase = 0.0
         var lpState: Float = 0.0
-        let alpha: Float = 0.28
+        let alpha: Float = 0.34
         for i in 0..<Int(frameCount) {
             let t = Double(i) / Double(frameCount)
             let freq = startFreq * pow(endFreq / startFreq, t)
             phase += 2.0 * Double.pi * freq / sampleRate
-            let attack = Float(min(1.0, Double(i) / 70.0))
-            let decay = pow(Float(1.0 - t), 1.65)
-            // Fundamental sine + subtle warm 2nd harmonic
-            let raw = Float(0.82 * sin(phase) + 0.18 * sin(phase * 2.0)) * attack * decay
+            let attack = Float(min(1.0, Double(i) / 36.0))
+            let decay = pow(Float(1.0 - t), 1.50)
+            // Fundamental sine + warm 2nd harmonic + gentle punch drive
+            let raw = Float(0.76 * sin(phase) + 0.24 * sin(phase * 2.0)) * attack * decay
             lpState += alpha * (raw - lpState)
-            data[i] = lpState * volume
+            let shaped = tanhf(lpState * 1.45)
+            data[i] = shaped * volume
         }
         return buffer
     }

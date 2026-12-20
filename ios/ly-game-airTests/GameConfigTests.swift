@@ -108,6 +108,62 @@ final class GameConfigTests: XCTestCase {
         XCTAssertEqual(state.score, 5500)
     }
 
+    func testSelectableAircraftCatalogAndUltraCannonConfig() throws {
+        let loader = ConfigLoader(bundle: Bundle(for: GameScene.self))
+        let bundle = try loader.loadStageBundle(levelFile: "level_01")
+
+        // Verify all 3 playable aircraft and differentiated specs
+        XCTAssertEqual(bundle.aircraft.aircraft.count, 3)
+        let striker = bundle.aircraft.definition(for: "balanced_striker")
+        let phoenix = bundle.aircraft.definition(for: "red_phoenix")
+        let bomber = bundle.aircraft.definition(for: "heavy_bomber")
+
+        XCTAssertEqual(striker.speedRating, 6)
+        XCTAssertEqual(striker.firepowerRating, 6)
+        XCTAssertEqual(striker.armorRating, 6)
+        XCTAssertEqual(striker.maxHP, 100)
+
+        XCTAssertEqual(phoenix.speedRating, 9)
+        XCTAssertEqual(phoenix.firepowerRating, 7)
+        XCTAssertEqual(phoenix.armorRating, 4)
+        XCTAssertLessThan(phoenix.maxHP, striker.maxHP)
+        XCTAssertGreaterThan(phoenix.moveSmoothing, striker.moveSmoothing)
+        XCTAssertLessThan(phoenix.fireRateMultiplier, striker.fireRateMultiplier)
+
+        XCTAssertEqual(bomber.speedRating, 4)
+        XCTAssertEqual(bomber.firepowerRating, 9)
+        XCTAssertEqual(bomber.armorRating, 9)
+        XCTAssertGreaterThan(bomber.maxHP, striker.maxHP)
+        XCTAssertLessThan(bomber.moveSmoothing, striker.moveSmoothing)
+        XCTAssertGreaterThan(bomber.damageMultiplier, striker.damageMultiplier)
+        XCTAssertGreaterThan(bomber.missileSplashRadius, 0)
+
+        // Verify Ultra Cannon specs (25-30 kills to charge, 3.0s beam duration)
+        let ultra = bundle.gameConfig.ultraCannon
+        XCTAssertGreaterThanOrEqual(ultra.killsToFullCharge, 25)
+        XCTAssertLessThanOrEqual(ultra.killsToFullCharge, 30)
+        XCTAssertEqual(ultra.duration, 3.0, accuracy: 0.01)
+
+        // Verify GameState Ultra Cannon charge accumulation, 100% readiness, and reset
+        let state = GameState()
+        state.reset(with: bundle, selectedAircraftId: "heavy_bomber")
+        XCTAssertEqual(state.maxHP, bomber.maxHP)
+        XCTAssertEqual(state.hp, bomber.maxHP)
+        XCTAssertFalse(state.isUltraCannonReady)
+
+        state.addUltraCharge(ultra.killsToFullCharge - 1)
+        XCTAssertFalse(state.isUltraCannonReady)
+        XCTAssertLessThanOrEqual(state.ultraChargePercentage, 99)
+
+        state.addUltraCharge(1)
+        XCTAssertTrue(state.isUltraCannonReady)
+        XCTAssertEqual(state.ultraChargePercentage, 100)
+
+        state.consumeUltraCharge()
+        XCTAssertEqual(state.ultraCharge, 0)
+        XCTAssertFalse(state.isUltraCannonReady)
+    }
+
     func testPlayerProfileStorePersistence() {
         let suiteName = "com.leongyutrading.lygameair.tests.profile"
         let defaults = UserDefaults(suiteName: suiteName)!
@@ -115,15 +171,19 @@ final class GameConfigTests: XCTestCase {
 
         let store = PlayerProfileStore(defaults: defaults)
         XCTAssertNil(store.savedName)
+        XCTAssertNil(store.savedAircraftId)
 
         // Blank whitespace should not be saved
         XCTAssertNil(store.saveName("   "))
         XCTAssertNil(store.savedName)
 
-        // Valid name persists across re-instantiation
+        // Valid name and selected aircraft persist across re-instantiation
         XCTAssertEqual(store.saveName("  Ace Pilot  "), "Ace Pilot")
+        store.saveAircraftId("red_phoenix")
+
         let reloadedStore = PlayerProfileStore(defaults: defaults)
         XCTAssertEqual(reloadedStore.savedName, "Ace Pilot")
+        XCTAssertEqual(reloadedStore.savedAircraftId, "red_phoenix")
 
         reloadedStore.clearName()
         XCTAssertNil(reloadedStore.savedName)

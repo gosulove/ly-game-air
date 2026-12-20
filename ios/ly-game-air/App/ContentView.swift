@@ -8,6 +8,7 @@ struct ContentView: View {
     @State private var loadErrorMessage: String?
     @State private var showDamageFlash = false
     @State private var savedPlayerName: String? = PlayerProfileStore().savedName
+    @State private var savedAircraftId: String = PlayerProfileStore().savedAircraftId ?? "balanced_striker"
 
     private let profileStore = PlayerProfileStore()
 
@@ -22,12 +23,19 @@ struct ContentView: View {
                         .ignoresSafeArea()
 
                     if gameState.phase == .title {
-                        TitleWelcomeView(savedName: savedPlayerName) { enteredName in
+                        TitleWelcomeView(
+                            savedName: savedPlayerName,
+                            aircraftList: bundle?.aircraft.aircraft ?? [],
+                            initialAircraftId: savedAircraftId
+                        ) { enteredName, chosenAircraftId in
                             if let persisted = profileStore.saveName(enteredName) {
                                 savedPlayerName = persisted
                                 gameState.playerName = persisted
                             }
-                            activeScene.beginMission()
+                            profileStore.saveAircraftId(chosenAircraftId)
+                            savedAircraftId = chosenAircraftId
+                            gameState.selectedAircraftId = chosenAircraftId
+                            activeScene.beginMission(aircraftId: chosenAircraftId)
                         }
                         .transition(.opacity)
                     } else {
@@ -40,7 +48,12 @@ struct ContentView: View {
                                 .transition(.opacity)
                         }
 
-                        // Top Arcade HUD + Bottom-Left BOMB Button
+                        let combatButtonsEnabled = !gameState.isPaused
+                            && (gameState.phase == .playing
+                                || gameState.phase == .bossWarning
+                                || gameState.phase == .bossBattle)
+
+                        // Top Arcade HUD + Symmetrical Bottom-Left BOMB & Bottom-Right ULTRA CANNON Buttons
                         VStack(spacing: 0) {
                             HUDView(gameState: gameState) {
                                 activeScene.setGamePaused(true)
@@ -48,13 +61,10 @@ struct ContentView: View {
 
                             Spacer()
 
-                            HStack {
+                            HStack(alignment: .bottom) {
                                 BombButtonView(
                                     bombCount: gameState.bombCount,
-                                    isEnabled: !gameState.isPaused
-                                        && (gameState.phase == .playing
-                                            || gameState.phase == .bossWarning
-                                            || gameState.phase == .bossBattle)
+                                    isEnabled: combatButtonsEnabled
                                 ) {
                                     activeScene.triggerBomb()
                                 }
@@ -62,6 +72,19 @@ struct ContentView: View {
                                 .padding(.bottom, 16)
 
                                 Spacer()
+
+                                UltraCannonButtonView(
+                                    chargeFraction: gameState.ultraChargeFraction,
+                                    chargePercentage: gameState.ultraChargePercentage,
+                                    isReady: gameState.isUltraCannonReady,
+                                    isFiring: gameState.isUltraCannonActive,
+                                    remainingFraction: gameState.ultraRemainingFraction,
+                                    isEnabled: combatButtonsEnabled
+                                ) {
+                                    activeScene.triggerUltraCannon()
+                                }
+                                .padding(.trailing, 18)
+                                .padding(.bottom, 16)
                             }
                         }
 
@@ -85,22 +108,37 @@ struct ContentView: View {
                                 onToggleMute: {
                                     gameState.isMuted.toggle()
                                     ArcadeAudioEngine.shared.isMuted = gameState.isMuted
+                                },
+                                onChangeAircraft: {
+                                    activeScene.prepareTitleScreen()
                                 }
                             )
                         }
 
                         // Stage Clear Modal
                         if gameState.phase == .stageClear {
-                            StageClearView(gameState: gameState) {
-                                activeScene.startNewStage()
-                            }
+                            StageClearView(
+                                gameState: gameState,
+                                onPlayAgain: {
+                                    activeScene.startNewStage()
+                                },
+                                onChangeAircraft: {
+                                    activeScene.prepareTitleScreen()
+                                }
+                            )
                         }
 
                         // Game Over Modal
                         if gameState.phase == .gameOver {
-                            GameOverView(gameState: gameState) {
-                                activeScene.startNewStage()
-                            }
+                            GameOverView(
+                                gameState: gameState,
+                                onRetry: {
+                                    activeScene.startNewStage()
+                                },
+                                onChangeAircraft: {
+                                    activeScene.prepareTitleScreen()
+                                }
+                            )
                         }
                     }
                 } else if let error = loadErrorMessage {
@@ -149,6 +187,9 @@ struct ContentView: View {
         do {
             let loadedBundle = try ConfigLoader.shared.loadStageBundle(levelFile: "level_01")
             self.bundle = loadedBundle
+            let initialAircraft = profileStore.savedAircraftId ?? loadedBundle.aircraft.defaultAircraftId
+            savedAircraftId = initialAircraft
+            gameState.selectedAircraftId = initialAircraft
 
             let baseHeight = CGFloat(loadedBundle.gameConfig.designCanvas.height)
             let baseWidth = CGFloat(loadedBundle.gameConfig.designCanvas.width)

@@ -15,6 +15,7 @@ enum GamePhase: Equatable {
 /// Observable bridge between SpriteKit GameScene and SwiftUI HUD overlays.
 final class GameState: ObservableObject {
     @Published var playerName: String = ""
+    @Published var selectedAircraftId: String = "balanced_striker"
     @Published var score: Int = 0
     @Published var highScore: Int = 0
     @Published var hp: Int = 100
@@ -25,6 +26,12 @@ final class GameState: ObservableObject {
     @Published var weaponName: String = "BASE CANNON"
     @Published var stageTitle: String = "STAGE 1"
     @Published var stageSubtitle: String = "SEA FRONT"
+
+    // Ultra Cannon Energy State
+    @Published var ultraCharge: Int = 0
+    @Published var ultraChargeMax: Int = 26
+    @Published var isUltraCannonActive: Bool = false
+    @Published var ultraRemainingFraction: Double = 0.0
 
     @Published var phase: GamePhase = .title
     @Published var isPaused: Bool = false
@@ -54,20 +61,52 @@ final class GameState: ObservableObject {
         return max(0.0, min(1.0, Double(bossHP) / Double(bossMaxHP)))
     }
 
-    func reset(with bundle: GameDataBundle, initialPhase: GamePhase = .intro) {
+    var ultraChargeFraction: Double {
+        guard ultraChargeMax > 0 else { return 0 }
+        return max(0.0, min(1.0, Double(ultraCharge) / Double(ultraChargeMax)))
+    }
+
+    var ultraChargePercentage: Int {
+        if ultraCharge >= ultraChargeMax { return 100 }
+        return max(0, min(99, Int(floor(ultraChargeFraction * 100.0))))
+    }
+
+    var isUltraCannonReady: Bool {
+        ultraCharge >= ultraChargeMax && !isUltraCannonActive
+    }
+
+    func addUltraCharge(_ amount: Int) {
+        guard amount > 0, !isUltraCannonActive else { return }
+        ultraCharge = min(ultraChargeMax, ultraCharge + amount)
+    }
+
+    func consumeUltraCharge() {
+        ultraCharge = 0
+    }
+
+    func reset(with bundle: GameDataBundle, selectedAircraftId: String? = nil, initialPhase: GamePhase = .intro) {
         highScoreKey = bundle.gameConfig.scoring.highScoreStorageKey
         let storedHigh = UserDefaults.standard.integer(forKey: highScoreKey)
 
+        let chosenId = selectedAircraftId ?? self.selectedAircraftId
+        let aircraftDef = bundle.aircraft.definition(for: chosenId)
+        self.selectedAircraftId = aircraftDef.id
+
         score = 0
         highScore = max(storedHigh, 0)
-        hp = bundle.gameConfig.player.maxHP
-        maxHP = bundle.gameConfig.player.maxHP
+        hp = aircraftDef.maxHP
+        maxHP = aircraftDef.maxHP
         bombCount = bundle.gameConfig.bomb.startingCount
         maxBombCount = bundle.gameConfig.bomb.maxCount
         weaponLevel = 1
         weaponName = bundle.weapons.config(forLevel: 1).name
         stageTitle = bundle.level.title
         stageSubtitle = bundle.level.subtitle
+
+        ultraCharge = 0
+        ultraChargeMax = max(1, bundle.gameConfig.ultraCannon.killsToFullCharge)
+        isUltraCannonActive = false
+        ultraRemainingFraction = 0.0
 
         phase = initialPhase
         isPaused = false

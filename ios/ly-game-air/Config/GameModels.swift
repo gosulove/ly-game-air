@@ -48,6 +48,18 @@ struct GameConfig: Codable {
         let shockwaveDuration: Double
     }
 
+    struct UltraCannonConfig: Codable {
+        let killsToFullCharge: Int
+        let duration: Double
+        let beamWidth: Double
+        let damageTickInterval: Double
+        let damagePerTickEnemy: Int
+        let damagePerTickBoss: Int
+        let scrollSpeed: Double
+        let enemyChargeWeight: Int
+        let turretChargeWeight: Int
+    }
+
     struct PickupSprites: Codable {
         let power: String
         let bomb: String
@@ -83,6 +95,7 @@ struct GameConfig: Codable {
     let player: PlayerConfig
     let damage: DamageConfig
     let bomb: BombConfig
+    let ultraCannon: UltraCannonConfig
     let pickups: PickupsConfig
     let scoring: ScoringConfig
 }
@@ -283,10 +296,51 @@ struct LevelConfig: Codable {
     let waves: [WaveEvent]
 }
 
+// MARK: - Selectable Player Aircraft Config
+
+struct AircraftCatalog: Codable {
+    struct AircraftDefinition: Codable, Identifiable, Equatable {
+        let id: String
+        let displayName: String
+        let roleTag: String
+        let weaponSummary: String
+        let sprite: String
+        let width: Double
+        let height: Double
+        let speedRating: Int
+        let firepowerRating: Int
+        let armorRating: Int
+        let maxHP: Int
+        let moveSmoothing: Double
+        let fireRateMultiplier: Double
+        let damageMultiplier: Double
+        let primaryBulletSpriteOverride: String?
+        let bulletWidthScale: Double
+        let bulletHeightScale: Double
+        let missileStyle: String
+        let missileMinLevel: Int
+        let missileIntervalScale: Double
+        let missileSpriteOverride: String?
+        let missileSplashRadius: Double
+        let accentColorHex: String
+    }
+
+    let defaultAircraftId: String
+    let aircraft: [AircraftDefinition]
+
+    func definition(for id: String?) -> AircraftDefinition {
+        if let id, let match = aircraft.first(where: { $0.id == id }) {
+            return match
+        }
+        return aircraft.first(where: { $0.id == defaultAircraftId }) ?? aircraft[0]
+    }
+}
+
 // MARK: - Aggregated Game Data Bundle
 
 struct GameDataBundle {
     let gameConfig: GameConfig
+    let aircraft: AircraftCatalog
     let weapons: WeaponsConfig
     let enemies: EnemiesCatalog
     let level: LevelConfig

@@ -37,6 +37,17 @@
     "bossDamagePercent": 0.18,
     "shockwaveDuration": 0.65
   },
+  "ultraCannon": {
+    "killsToFullCharge": 26,
+    "duration": 3.0,
+    "beamWidth": 72.0,
+    "damageTickInterval": 0.10,
+    "damagePerTickEnemy": 55,
+    "damagePerTickBoss": 45,
+    "scrollSpeed": 1350.0,
+    "enemyChargeWeight": 1,
+    "turretChargeWeight": 1
+  },
   "pickups": {
     "fallSpeed": 76.0,
     "magnetRadius": 74.0,

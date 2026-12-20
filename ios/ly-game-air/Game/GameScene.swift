@@ -30,6 +30,12 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
     private var targetPlayerPosition: CGPoint = .zero
     private var isBombActive: Bool = false
 
+    private var selectedAircraft: AircraftCatalog.AircraftDefinition
+    private var ultraBeamNode: UltraCannonBeamNode?
+    private var ultraTimeRemaining: TimeInterval = 0
+    private var ultraDamageTickTimer: TimeInterval = 0
+    private var ultraAudioPulseTimer: TimeInterval = 0
+
     private let impactLight = UIImpactFeedbackGenerator(style: .light)
     private let impactMedium = UIImpactFeedbackGenerator(style: .medium)
     private let impactHeavy = UIImpactFeedbackGenerator(style: .heavy)
@@ -38,6 +44,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
     init(size: CGSize, bundle: GameDataBundle, gameState: GameState) {
         self.bundle = bundle
         self.gameState = gameState
+        self.selectedAircraft = bundle.aircraft.definition(for: gameState.selectedAircraftId)
         super.init(size: size)
         self.scaleMode = .aspectFill
     }
@@ -68,6 +75,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
     /// Runs live ocean & cloud backdrop with zero combat until player taps Start on the title screen.
     func prepareTitleScreen() {
         removeAllActions()
+        stopUltraCannon(animated: false)
         worldNode.removeAllChildren()
         worldNode.position = .zero
 
@@ -86,14 +94,15 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         activeTouch = nil
         isPaused = false
 
-        gameState.reset(with: bundle, initialPhase: .title)
+        selectedAircraft = bundle.aircraft.definition(for: gameState.selectedAircraftId)
+        gameState.reset(with: bundle, selectedAircraftId: selectedAircraft.id, initialPhase: .title)
         environmentScroller.setup(sceneSize: size)
         weaponSystem.reset()
         waveSpawner.reset()
         itemDropSystem.reset()
 
         let pCfg = bundle.gameConfig.player
-        player = PlayerNode(config: pCfg)
+        player = PlayerNode(config: pCfg, aircraft: selectedAircraft)
         let startX = size.width * CGFloat(pCfg.startPositionNormalized.x)
         let startY = size.height * CGFloat(pCfg.startPositionNormalized.y)
         player.position = CGPoint(x: startX, y: startY)
@@ -102,13 +111,14 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         worldNode.addChild(player)
     }
 
-    func beginMission() {
+    func beginMission(aircraftId: String? = nil) {
         ArcadeAudioEngine.shared.prepareIfNeeded()
-        startNewStage()
+        startNewStage(aircraftId: aircraftId)
     }
 
-    func startNewStage() {
+    func startNewStage(aircraftId: String? = nil) {
         removeAllActions()
+        stopUltraCannon(animated: false)
         worldNode.removeAllChildren()
         worldNode.position = .zero
 
@@ -127,14 +137,16 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         activeTouch = nil
         isPaused = false
 
-        gameState.reset(with: bundle, initialPhase: .intro)
+        let targetAircraftId = aircraftId ?? selectedAircraft.id
+        selectedAircraft = bundle.aircraft.definition(for: targetAircraftId)
+        gameState.reset(with: bundle, selectedAircraftId: selectedAircraft.id, initialPhase: .intro)
         environmentScroller.setup(sceneSize: size)
         weaponSystem.reset()
         waveSpawner.reset()
         itemDropSystem.reset()
 
         let pCfg = bundle.gameConfig.player
-        player = PlayerNode(config: pCfg)
+        player = PlayerNode(config: pCfg, aircraft: selectedAircraft)
         let startX = size.width * CGFloat(pCfg.startPositionNormalized.x)
         let startY = size.height * CGFloat(pCfg.startPositionNormalized.y)
         player.position = CGPoint(x: startX, y: -40)
@@ -260,6 +272,153 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         ]))
     }
 
+    // MARK: - ULTRA CANNON Ultimate (3.0s Real-Time Tracking Energy Beam)
+
+    func triggerUltraCannon() {
+        guard !isPaused,
+              gameState.isUltraCannonReady,
+              (gameState.phase == .playing || gameState.phase == .bossWarning || gameState.phase == .bossBattle) else {
+            return
+        }
+
+        let cfg = bundle.gameConfig.ultraCannon
+        gameState.consumeUltraCharge()
+        gameState.isUltraCannonActive = true
+        gameState.ultraRemainingFraction = 1.0
+
+        ultraTimeRemaining = cfg.duration
+        ultraDamageTickTimer = 0.0
+        ultraAudioPulseTimer = 0.90
+
+        stopUltraCannonBeamVisualOnly(animated: false)
+        let beam = UltraCannonBeamNode(beamWidth: CGFloat(cfg.beamWidth), sceneHeight: size.height)
+        beam.position = CGPoint(x: player.position.x, y: player.position.y + player.noseOffsetY)
+        worldNode.addChild(beam)
+        ultraBeamNode = beam
+
+        vfx.shakeCamera(worldNode: worldNode, intensity: 10.5, duration: 0.36)
+        vfx.spawnFloatingText(
+            "ULTRA CANNON!",
+            at: CGPoint(x: player.position.x, y: player.position.y + 72),
+            color: UIColor(red: 1.0, green: 0.90, blue: 0.30, alpha: 1.0),
+            fontSize: 18
+        )
+        ArcadeAudioEngine.shared.play(.ultraCannon)
+        impactHeavy.impactOccurred()
+    }
+
+    private func awardUltraCharge(_ amount: Int) {
+        guard amount > 0, !gameState.isUltraCannonActive else { return }
+        let wasReady = gameState.isUltraCannonReady
+        gameState.addUltraCharge(amount)
+        if !wasReady && gameState.isUltraCannonReady {
+            ArcadeAudioEngine.shared.play(.ultraReady)
+            vfx.spawnFloatingText(
+                "ULTRA CANNON READY!",
+                at: CGPoint(x: size.width * 0.5, y: size.height * 0.34),
+                color: UIColor(red: 1.0, green: 0.88, blue: 0.24, alpha: 1.0),
+                fontSize: 17
+            )
+            notificationHaptic.notificationOccurred(.success)
+        }
+    }
+
+    private func stopUltraCannonBeamVisualOnly(animated: Bool) {
+        if let beam = ultraBeamNode {
+            if animated {
+                beam.shutdownAndRemove()
+            } else {
+                beam.removeFromParent()
+            }
+            ultraBeamNode = nil
+        }
+    }
+
+    private func stopUltraCannon(animated: Bool) {
+        stopUltraCannonBeamVisualOnly(animated: animated)
+        ultraTimeRemaining = 0
+        ultraDamageTickTimer = 0
+        ultraAudioPulseTimer = 0
+        if gameState.isUltraCannonActive {
+            gameState.isUltraCannonActive = false
+            gameState.ultraRemainingFraction = 0.0
+        }
+    }
+
+    private func updateUltraCannon(dt: TimeInterval) {
+        guard gameState.isUltraCannonActive else { return }
+
+        guard isGameplayControllable else {
+            stopUltraCannon(animated: true)
+            return
+        }
+
+        let cfg = bundle.gameConfig.ultraCannon
+        ultraTimeRemaining -= dt
+        gameState.ultraRemainingFraction = max(0.0, min(1.0, ultraTimeRemaining / max(0.01, cfg.duration)))
+
+        let noseY = player.position.y + player.noseOffsetY
+        let beamX = player.position.x
+        ultraBeamNode?.position = CGPoint(x: beamX, y: noseY)
+        ultraBeamNode?.update(dt: dt, scrollSpeed: CGFloat(cfg.scrollSpeed))
+
+        // Sustain booming laser energy roar across full 3.0s sweep
+        ultraAudioPulseTimer -= dt
+        if ultraAudioPulseTimer <= 0 && ultraTimeRemaining > 0.25 {
+            ultraAudioPulseTimer = 0.90
+            ArcadeAudioEngine.shared.play(.ultraCannon)
+            impactLight.impactOccurred()
+        }
+
+        // Continuous high-damage corridor tick along beam width
+        ultraDamageTickTimer -= dt
+        if ultraDamageTickTimer <= 0 {
+            ultraDamageTickTimer = max(0.05, cfg.damageTickInterval)
+            let beamHalfW = CGFloat(cfg.beamWidth) * 0.5
+
+            // 1. Enemies inside vertical beam corridor
+            let activeEnemies = enemies
+            for enemy in activeEnemies where !enemy.isDead {
+                let halfW = enemy.size.width * 0.42
+                if enemy.position.y + enemy.size.height * 0.4 >= noseY && abs(enemy.position.x - beamX) <= (beamHalfW + halfW) {
+                    vfx.spawnUltraImpact(at: enemy.position, scale: 0.72)
+                    if enemy.applyDamage(cfg.damagePerTickEnemy) {
+                        handleEnemyDestroyed(enemy)
+                    }
+                }
+            }
+            enemies.removeAll { $0.isDead }
+
+            // 2. Destructible coastal turrets, buildings, & patrol boats inside beam corridor
+            for target in coastalTargets where target.definition.destructible && !target.isDestroyed {
+                let halfW = target.size.width * 0.42
+                if target.position.y + target.size.height * 0.4 >= noseY && abs(target.position.x - beamX) <= (beamHalfW + halfW) {
+                    vfx.spawnUltraImpact(at: target.position, scale: 0.80)
+                    if target.applyDamage(cfg.damagePerTickEnemy) {
+                        handleCoastalTargetDestroyed(target)
+                    }
+                }
+            }
+
+            // 3. Stage 1 Boss Titan inside beam corridor
+            if let activeBoss = boss, !activeBoss.isEntering, !activeBoss.isDefeated {
+                let bossHalfW = CGFloat(activeBoss.definition.hitboxWidth) * 0.5
+                if activeBoss.position.y + activeBoss.size.height * 0.35 >= noseY && abs(activeBoss.position.x - beamX) <= (beamHalfW + bossHalfW) {
+                    let impactPoint = CGPoint(
+                        x: max(activeBoss.position.x - bossHalfW * 0.8, min(activeBoss.position.x + bossHalfW * 0.8, beamX)),
+                        y: activeBoss.position.y - activeBoss.size.height * 0.16
+                    )
+                    vfx.spawnUltraImpact(at: impactPoint, scale: 1.08)
+                    damageBoss(cfg.damagePerTickBoss)
+                }
+            }
+        }
+
+        if ultraTimeRemaining <= 0 {
+            stopUltraCannon(animated: true)
+        }
+    }
+
     // MARK: - Main Game Loop
 
     override func update(_ currentTime: TimeInterval) {
@@ -293,6 +452,8 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         if isGameplayControllable {
             player.update(dt: dt, targetPosition: targetPlayerPosition, bounds: playBounds)
         }
+
+        updateUltraCannon(dt: dt)
 
         switch gameState.phase {
         case .title:
@@ -341,6 +502,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         weaponSystem.update(
             dt: dt,
             level: gameState.weaponLevel,
+            aircraft: selectedAircraft,
             playerPosition: player.position,
             onSpawnBullet: { [weak self] bullet in
                 guard let self else { return }
@@ -599,6 +761,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
     }
 
     private func triggerBossChainExplosion(_ defeatedBoss: BossNode) {
+        stopUltraCannon(animated: true)
         gameState.phase = .bossDefeated
         gameState.addScore(defeatedBoss.definition.score)
         gameState.kills += 1
@@ -671,6 +834,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
                 } else {
                     ArcadeAudioEngine.shared.play(.enemyHit)
                 }
+                applyBurstMissileSplashIfNeeded(bullet: bullet, at: hitPos, excludingEnemy: enemy, excludingCoastal: nil)
             }
             return
         }
@@ -687,6 +851,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
                 } else {
                     ArcadeAudioEngine.shared.play(.enemyHit)
                 }
+                applyBurstMissileSplashIfNeeded(bullet: bullet, at: hitPos, excludingEnemy: nil, excludingCoastal: target)
             }
             return
         }
@@ -699,6 +864,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
                 vfx.spawnHitSpark(at: hitPos)
                 ArcadeAudioEngine.shared.play(.enemyHit)
                 damageBoss(bullet.damageAgainstBoss)
+                applyBurstMissileSplashIfNeeded(bullet: bullet, at: hitPos, excludingEnemy: nil, excludingCoastal: nil)
             }
             return
         }
@@ -726,6 +892,35 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         if combined == (PhysicsCategory.player | PhysicsCategory.boss)
             || combined == (PhysicsCategory.player | PhysicsCategory.bossLaser) {
             applyPlayerDamage(bundle.gameConfig.damage.bossBodyOrLaser)
+        }
+    }
+
+    /// Heavy Bomber explosive burst missiles detonate with AoE splash damage on impact.
+    private func applyBurstMissileSplashIfNeeded(
+        bullet: ProjectileNode,
+        at hitPos: CGPoint,
+        excludingEnemy: EnemyNode?,
+        excludingCoastal: CoastalStructureNode?
+    ) {
+        guard bullet.splashRadius > 0 else { return }
+        vfx.spawnExplosion(at: hitPos, style: .medium, scale: 0.78)
+        ArcadeAudioEngine.shared.play(.explosionSmall)
+
+        let splashDmg = max(1, Int(round(Double(bullet.damage) * 0.55)))
+        let activeEnemies = enemies
+        for other in activeEnemies where other !== excludingEnemy && !other.isDead {
+            if hypot(other.position.x - hitPos.x, other.position.y - hitPos.y) <= bullet.splashRadius {
+                if other.applyDamage(splashDmg) {
+                    handleEnemyDestroyed(other)
+                }
+            }
+        }
+        for other in coastalTargets where other !== excludingCoastal && other.definition.destructible && !other.isDestroyed {
+            if hypot(other.position.x - hitPos.x, other.position.y - hitPos.y) <= bullet.splashRadius {
+                if other.applyDamage(splashDmg) {
+                    handleCoastalTargetDestroyed(other)
+                }
+            }
         }
     }
 
@@ -798,6 +993,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
 
         gameState.addScore(enemy.definition.score)
         gameState.kills += 1
+        awardUltraCharge(bundle.gameConfig.ultraCannon.enemyChargeWeight)
 
         if let dropKind = itemDropSystem.resolveEnemyDrop(
             guaranteed: enemy.guaranteedDrop,
@@ -815,6 +1011,9 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         let pos = target.position
         gameState.addScore(target.definition.score)
         gameState.kills += 1
+        if target.definition.attackType != nil || target.definition.fireInterval > 0 {
+            awardUltraCharge(bundle.gameConfig.ultraCannon.turretChargeWeight)
+        }
 
         switch target.definition.deathEffect {
         case "coin_shower":
@@ -975,6 +1174,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         impactHeavy.impactOccurred()
 
         if gameState.hp <= 0 {
+            stopUltraCannon(animated: true)
             vfx.spawnExplosion(at: player.position, style: .heavy, scale: 1.3)
             player.isHidden = true
             player.physicsBody = nil

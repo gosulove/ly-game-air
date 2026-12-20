@@ -5,6 +5,7 @@ final class ProjectileNode: SKSpriteNode {
     let bossDamageMultiplier: Double
     let isPlayerProjectile: Bool
     let isHoming: Bool
+    let splashRadius: CGFloat
 
     var damageAgainstBoss: Int {
         max(1, Int(round(Double(damage) * bossDamageMultiplier)))
@@ -27,12 +28,14 @@ final class ProjectileNode: SKSpriteNode {
         isPlayerProjectile: Bool,
         isHoming: Bool = false,
         turnRateDegreesPerSecond: Double = 0,
-        maxHomingDuration: TimeInterval = 10.0
+        maxHomingDuration: TimeInterval = 10.0,
+        splashRadius: CGFloat = 0.0
     ) {
         self.damage = damage
         self.bossDamageMultiplier = bossDamageMultiplier
         self.isPlayerProjectile = isPlayerProjectile
         self.isHoming = isHoming
+        self.splashRadius = splashRadius
         self.velocity = velocity
         self.speedMagnitude = max(1.0, hypot(velocity.dx, velocity.dy))
         self.turnRateRadians = CGFloat(turnRateDegreesPerSecond * .pi / 180.0)

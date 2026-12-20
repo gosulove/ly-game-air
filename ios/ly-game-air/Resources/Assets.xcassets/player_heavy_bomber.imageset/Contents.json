@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "player_heavy_bomber.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

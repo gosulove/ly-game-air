@@ -3,6 +3,7 @@ import SwiftUI
 struct StageClearView: View {
     @ObservedObject var gameState: GameState
     let onPlayAgain: () -> Void
+    let onChangeAircraft: () -> Void
 
     var body: some View {
         ZStack {
@@ -47,22 +48,39 @@ struct StageClearView: View {
                         .stroke(Color.white.opacity(0.18), lineWidth: 1)
                 )
 
-                Button(action: onPlayAgain) {
-                    Text("PLAY AGAIN")
-                        .font(.system(size: 17, weight: .black, design: .rounded))
-                        .tracking(1.2)
-                        .foregroundColor(.black)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .background(
-                            LinearGradient(
-                                colors: [Color(red: 1.0, green: 0.86, blue: 0.25), Color(red: 0.96, green: 0.64, blue: 0.12)],
-                                startPoint: .top,
-                                endPoint: .bottom
+                VStack(spacing: 10) {
+                    Button(action: onPlayAgain) {
+                        Text("PLAY AGAIN")
+                            .font(.system(size: 17, weight: .black, design: .rounded))
+                            .tracking(1.2)
+                            .foregroundColor(.black)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(
+                                LinearGradient(
+                                    colors: [Color(red: 1.0, green: 0.86, blue: 0.25), Color(red: 0.96, green: 0.64, blue: 0.12)],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
                             )
-                        )
-                        .cornerRadius(12)
-                        .shadow(color: Color.orange.opacity(0.45), radius: 8, y: 3)
+                            .cornerRadius(12)
+                            .shadow(color: Color.orange.opacity(0.45), radius: 8, y: 3)
+                    }
+
+                    Button(action: onChangeAircraft) {
+                        Text("CHANGE AIRCRAFT")
+                            .font(.system(size: 13.5, weight: .bold, design: .rounded))
+                            .tracking(1.0)
+                            .foregroundColor(Color(red: 0.78, green: 0.90, blue: 1.0))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 11)
+                            .background(Color.white.opacity(0.10))
+                            .cornerRadius(11)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 11)
+                                    .stroke(Color.white.opacity(0.22), lineWidth: 1)
+                            )
+                    }
                 }
             }
             .padding(24)

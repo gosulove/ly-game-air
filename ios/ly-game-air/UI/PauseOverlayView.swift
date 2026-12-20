@@ -5,6 +5,7 @@ struct PauseOverlayView: View {
     let onResume: () -> Void
     let onRestart: () -> Void
     let onToggleMute: () -> Void
+    let onChangeAircraft: () -> Void
 
     var body: some View {
         ZStack {
@@ -43,6 +44,20 @@ struct PauseOverlayView: View {
                         .padding(.vertical, 11)
                         .background(Color.white.opacity(0.14))
                         .cornerRadius(10)
+                    }
+
+                    Button(action: onChangeAircraft) {
+                        Text("CHANGE AIRCRAFT")
+                            .font(.system(size: 14, weight: .bold, design: .rounded))
+                            .foregroundColor(Color(red: 0.78, green: 0.90, blue: 1.0))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 11)
+                            .background(Color.white.opacity(0.10))
+                            .cornerRadius(10)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 10)
+                                    .stroke(Color.white.opacity(0.24), lineWidth: 1)
+                            )
                     }
 
                     Button(action: onRestart) {

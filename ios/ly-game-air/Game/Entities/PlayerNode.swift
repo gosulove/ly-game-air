@@ -2,6 +2,7 @@ import SpriteKit
 
 final class PlayerNode: SKSpriteNode {
     private let config: GameConfig.PlayerConfig
+    let aircraft: AircraftCatalog.AircraftDefinition
     private let shadowNode: SKSpriteNode
     private let shieldRing: SKShapeNode
 
@@ -9,19 +10,29 @@ final class PlayerNode: SKSpriteNode {
     private var invulnerabilityTimer: TimeInterval = 0
     private var blinkAccumulator: TimeInterval = 0
 
-    init(config: GameConfig.PlayerConfig) {
-        self.config = config
-        let texture = SKTexture(imageNamed: config.sprite)
-        texture.filteringMode = .linear
-        let spriteSize = CGSize(width: config.width, height: config.height)
+    /// Vertical offset from aircraft center to forward nose cannon emitter (for Ultra Cannon beam anchor).
+    var noseOffsetY: CGFloat {
+        size.height * 0.45
+    }
 
-        self.shadowNode = SKSpriteNode(texture: texture, color: .black, size: CGSize(width: config.width * 0.88, height: config.height * 0.88))
+    init(config: GameConfig.PlayerConfig, aircraft: AircraftCatalog.AircraftDefinition) {
+        self.config = config
+        self.aircraft = aircraft
+        let texture = SKTexture(imageNamed: aircraft.sprite)
+        texture.filteringMode = .linear
+        let spriteSize = CGSize(width: aircraft.width, height: aircraft.height)
+
+        self.shadowNode = SKSpriteNode(
+            texture: texture,
+            color: .black,
+            size: CGSize(width: aircraft.width * 0.88, height: aircraft.height * 0.88)
+        )
         self.shadowNode.colorBlendFactor = 1.0
         self.shadowNode.alpha = 0.28
         self.shadowNode.position = CGPoint(x: 12, y: -16)
         self.shadowNode.zPosition = -1
 
-        let ringRadius = max(config.width, config.height) * 0.62
+        let ringRadius = max(aircraft.width, aircraft.height) * 0.62
         self.shieldRing = SKShapeNode(circleOfRadius: ringRadius)
         self.shieldRing.strokeColor = UIColor(red: 0.35, green: 0.90, blue: 1.0, alpha: 0.95)
         self.shieldRing.fillColor = UIColor(red: 0.25, green: 0.78, blue: 1.0, alpha: 0.16)
@@ -75,7 +86,7 @@ final class PlayerNode: SKSpriteNode {
         let clampedX = max(bounds.minX, min(bounds.maxX, targetPosition.x))
         let clampedY = max(bounds.minY, min(bounds.maxY, targetPosition.y))
 
-        let factor = CGFloat(1.0 - exp(-config.moveSmoothing * dt))
+        let factor = CGFloat(1.0 - exp(-aircraft.moveSmoothing * dt))
         let dx = (clampedX - position.x) * factor
         let dy = (clampedY - position.y) * factor
         position = CGPoint(x: position.x + dx, y: position.y + dy)

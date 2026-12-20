@@ -25,11 +25,13 @@ final class ConfigLoader {
 
     func loadStageBundle(levelFile: String = "level_01") throws -> GameDataBundle {
         let gameConfig: GameConfig = try decode("game_config")
+        let aircraft: AircraftCatalog = try decode("aircraft")
         let weapons: WeaponsConfig = try decode("weapons")
         let enemies: EnemiesCatalog = try decode("enemies")
         let level: LevelConfig = try decode(levelFile)
         return GameDataBundle(
             gameConfig: gameConfig,
+            aircraft: aircraft,
             weapons: weapons,
             enemies: enemies,
             level: level

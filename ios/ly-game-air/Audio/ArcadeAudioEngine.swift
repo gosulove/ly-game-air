@@ -21,6 +21,8 @@ final class ArcadeAudioEngine {
         case bombBlast
         case bossWarning
         case laserBeam
+        case ultraCannon
+        case ultraReady
         case stageClear
     }
 
@@ -118,7 +120,51 @@ final class ArcadeAudioEngine {
         buffers[.bombBlast] = makeNoiseSweep(format: format, duration: 0.78, startFreq: 150, endFreq: 24, volume: 0.56, noiseMix: 0.80)
         buffers[.bossWarning] = makeChime(format: format, notes: [440, 311, 440, 311], noteDuration: 0.18, volume: 0.34)
         buffers[.laserBeam] = makeNoiseSweep(format: format, duration: 0.45, startFreq: 680, endFreq: 210, volume: 0.32, noiseMix: 0.32)
+        buffers[.ultraCannon] = makeUltraCannonBeamRoar(format: format, duration: 1.05, volume: 0.56)
+        buffers[.ultraReady] = makeChime(format: format, notes: [587, 784, 1175], noteDuration: 0.085, volume: 0.34)
         buffers[.stageClear] = makeChime(format: format, notes: [523, 659, 784, 1046, 1318], noteDuration: 0.11, volume: 0.32)
+    }
+
+    /// Powerful layered plasma energy roar for the 3-second ULTRA CANNON ultimate beam.
+    private func makeUltraCannonBeamRoar(
+        format: AVAudioFormat,
+        duration: Double,
+        volume: Float
+    ) -> AVAudioPCMBuffer? {
+        let frameCount = AVAudioFrameCount(duration * sampleRate)
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCount),
+              let data = buffer.floatChannelData?[0] else { return nil }
+        buffer.frameLength = frameCount
+
+        var subPhase = 0.0
+        var carrierPhase = 0.0
+        var modPhase = 0.0
+        var seed: UInt32 = 0x7A31C9B5
+        var lpNoise: Float = 0.0
+        for i in 0..<Int(frameCount) {
+            let t = Double(i) / Double(frameCount)
+            // Deep turbine sub-bass + resonant sweeping beam harmonic + subtle crackle
+            let subFreq = 92.0 + 26.0 * sin(2.0 * Double.pi * 3.5 * t)
+            let carrierFreq = 260.0 + 140.0 * (1.0 - t * 0.35) + 45.0 * sin(2.0 * Double.pi * 14.0 * t)
+            subPhase += 2.0 * Double.pi * subFreq / sampleRate
+            carrierPhase += 2.0 * Double.pi * carrierFreq / sampleRate
+            modPhase += 2.0 * Double.pi * 32.0 / sampleRate
+
+            seed = seed &* 1664525 &+ 1013904223
+            let white = Float(Int32(bitPattern: seed)) / Float(Int32.max)
+            lpNoise += 0.20 * (white - lpNoise)
+
+            let attack = Float(min(1.0, t / 0.05))
+            let release = Float(min(1.0, (1.0 - t) / 0.14))
+            let env = attack * release
+
+            let sub = Float(sin(subPhase)) * 0.48
+            let harmonic = Float(sin(carrierPhase) * (0.72 + 0.28 * sin(modPhase))) * 0.34
+            let crackle = lpNoise * 0.36
+            let mixed = tanhf((sub + harmonic + crackle) * 1.35)
+            data[i] = mixed * env * volume
+        }
+        return buffer
     }
 
     /// Rounded low-pass arcade cannon pulse with crisp punch and soft-clipping protection.

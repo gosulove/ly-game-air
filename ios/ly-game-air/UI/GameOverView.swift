@@ -3,6 +3,7 @@ import SwiftUI
 struct GameOverView: View {
     @ObservedObject var gameState: GameState
     let onRetry: () -> Void
+    let onChangeAircraft: () -> Void
 
     var body: some View {
         ZStack {
@@ -30,21 +31,38 @@ struct GameOverView: View {
                 .background(Color.white.opacity(0.08))
                 .cornerRadius(12)
 
-                Button(action: onRetry) {
-                    Text("RETRY STAGE 1")
-                        .font(.system(size: 17, weight: .black, design: .rounded))
-                        .tracking(1.2)
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .background(
-                            LinearGradient(
-                                colors: [Color(red: 0.92, green: 0.22, blue: 0.18), Color(red: 0.72, green: 0.10, blue: 0.12)],
-                                startPoint: .top,
-                                endPoint: .bottom
+                VStack(spacing: 10) {
+                    Button(action: onRetry) {
+                        Text("RETRY STAGE 1")
+                            .font(.system(size: 17, weight: .black, design: .rounded))
+                            .tracking(1.2)
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .background(
+                                LinearGradient(
+                                    colors: [Color(red: 0.92, green: 0.22, blue: 0.18), Color(red: 0.72, green: 0.10, blue: 0.12)],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
                             )
-                        )
-                        .cornerRadius(12)
+                            .cornerRadius(12)
+                    }
+
+                    Button(action: onChangeAircraft) {
+                        Text("CHANGE AIRCRAFT")
+                            .font(.system(size: 13.5, weight: .bold, design: .rounded))
+                            .tracking(1.0)
+                            .foregroundColor(Color(red: 0.78, green: 0.90, blue: 1.0))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 11)
+                            .background(Color.white.opacity(0.10))
+                            .cornerRadius(11)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 11)
+                                    .stroke(Color.white.opacity(0.22), lineWidth: 1)
+                            )
+                    }
                 }
             }
             .padding(24)

@@ -18,6 +18,7 @@ final class VFXManager {
     private let heavyFrames: [SKTexture]
     private let groundFrames: [SKTexture]
     private let shockwaveTexture: SKTexture
+    private let ultraImpactTexture: SKTexture
 
     init(scene: SKScene) {
         self.scene = scene
@@ -37,6 +38,9 @@ final class VFXManager {
 
         self.shockwaveTexture = SKTexture(imageNamed: "fx_bomb_shockwave")
         self.shockwaveTexture.filteringMode = .linear
+
+        self.ultraImpactTexture = SKTexture(imageNamed: "fx_ultra_impact")
+        self.ultraImpactTexture.filteringMode = .linear
     }
 
     func spawnExplosion(at position: CGPoint, style: ExplosionStyle = .medium, scale: CGFloat = 1.0) {
@@ -368,6 +372,31 @@ final class VFXManager {
         ]))
     }
 
+    func spawnUltraImpact(at position: CGPoint, scale: CGFloat = 1.0) {
+        guard let scene else { return }
+        let node = SKSpriteNode(texture: ultraImpactTexture)
+        node.position = position
+        let dim: CGFloat = 96.0 * scale
+        node.size = CGSize(width: dim, height: dim)
+        node.zPosition = ZLayer.vfx + 3
+        node.blendMode = .add
+        node.zRotation = CGFloat.random(in: 0...(2 * .pi))
+        node.setScale(0.45)
+        scene.addChild(node)
+
+        node.run(SKAction.sequence([
+            SKAction.group([
+                SKAction.scale(to: 1.28, duration: 0.22),
+                SKAction.rotate(byAngle: CGFloat.random(in: -0.7...0.7), duration: 0.22),
+                SKAction.sequence([
+                    SKAction.wait(forDuration: 0.08),
+                    SKAction.fadeOut(withDuration: 0.14)
+                ])
+            ]),
+            SKAction.removeFromParent()
+        ]))
+    }
+
     func shakeCamera(worldNode: SKNode, intensity: CGFloat = 8.0, duration: TimeInterval = 0.28) {
         worldNode.removeAction(forKey: "screen_shake")
         let steps = max(4, Int(duration / 0.035))
@@ -380,5 +409,120 @@ final class VFXManager {
         }
         actions.append(SKAction.move(to: .zero, duration: 0.03))
         worldNode.run(SKAction.sequence(actions), withKey: "screen_shake")
+    }
+}
+
+/// Real-time player-tracking ULTRA CANNON screen-spanning incandescent beam node.
+/// Combines `fx_ultra_muzzle` (nose ignition halo), vertically seamless scrolling
+/// `fx_ultra_beam_core` (lightning & incandescent plasma column), and soft white-gold bloom.
+final class UltraCannonBeamNode: SKNode {
+    private let beamWidth: CGFloat
+    private let segmentHeight: CGFloat
+    private let beamSegments: [SKSpriteNode]
+    private let muzzleNode: SKSpriteNode
+    private let coreGlowNode: SKSpriteNode
+    private var scrollOffset: CGFloat = 0
+    private var pulseTime: TimeInterval = 0
+
+    init(beamWidth: CGFloat, sceneHeight: CGFloat) {
+        self.beamWidth = beamWidth
+        let beamHeight = sceneHeight + 200.0
+        self.segmentHeight = max(220.0, beamWidth * 2.0)
+
+        let beamTexture = SKTexture(imageNamed: "fx_ultra_beam_core")
+        beamTexture.filteringMode = .linear
+
+        let muzzleTexture = SKTexture(imageNamed: "fx_ultra_muzzle")
+        muzzleTexture.filteringMode = .linear
+
+        let segmentCount = Int(ceil(beamHeight / segmentHeight)) + 2
+        var segments: [SKSpriteNode] = []
+        for _ in 0..<segmentCount {
+            let seg = SKSpriteNode(texture: beamTexture, size: CGSize(width: beamWidth * 1.48, height: segmentHeight))
+            seg.anchorPoint = CGPoint(x: 0.5, y: 0.0)
+            seg.blendMode = .add
+            segments.append(seg)
+        }
+        self.beamSegments = segments
+
+        self.coreGlowNode = SKSpriteNode(
+            color: UIColor(red: 1.0, green: 0.96, blue: 0.78, alpha: 0.55),
+            size: CGSize(width: beamWidth * 0.44, height: beamHeight)
+        )
+        self.coreGlowNode.anchorPoint = CGPoint(x: 0.5, y: 0.0)
+        self.coreGlowNode.blendMode = .add
+        self.coreGlowNode.zPosition = 1
+
+        self.muzzleNode = SKSpriteNode(
+            texture: muzzleTexture,
+            size: CGSize(width: beamWidth * 1.95, height: beamWidth * 1.95)
+        )
+        self.muzzleNode.position = CGPoint(x: 0, y: 12)
+        self.muzzleNode.blendMode = .add
+        self.muzzleNode.zPosition = 4
+
+        super.init()
+
+        self.name = "ultra_cannon_beam"
+        self.zPosition = ZLayer.projectile + 4
+
+        // Crop beam strictly from aircraft nose (y = 0) upward off top of screen
+        let cropNode = SKCropNode()
+        let maskNode = SKSpriteNode(color: .white, size: CGSize(width: beamWidth * 2.4, height: beamHeight))
+        maskNode.anchorPoint = CGPoint(x: 0.5, y: 0.0)
+        maskNode.position = .zero
+        cropNode.maskNode = maskNode
+        cropNode.zPosition = 2
+
+        cropNode.addChild(coreGlowNode)
+        for (idx, seg) in beamSegments.enumerated() {
+            seg.position = CGPoint(x: 0, y: CGFloat(idx - 1) * segmentHeight)
+            seg.zPosition = 2
+            cropNode.addChild(seg)
+        }
+
+        addChild(cropNode)
+        addChild(muzzleNode)
+
+        // Snappy horizontal beam ignition expand
+        self.xScale = 0.12
+        self.alpha = 0.0
+        self.run(SKAction.group([
+            SKAction.scaleX(to: 1.0, duration: 0.12),
+            SKAction.fadeIn(withDuration: 0.09)
+        ]))
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func update(dt: TimeInterval, scrollSpeed: CGFloat) {
+        pulseTime += dt
+        scrollOffset += scrollSpeed * CGFloat(dt)
+        if scrollOffset >= segmentHeight {
+            scrollOffset.formTruncatingRemainder(dividingBy: segmentHeight)
+        }
+
+        for (idx, seg) in beamSegments.enumerated() {
+            seg.position.y = CGFloat(idx - 1) * segmentHeight + scrollOffset
+        }
+
+        // High-energy visual flicker on beam width & nose muzzle flash
+        let flicker = 1.0 + 0.08 * sin(CGFloat(pulseTime) * 48.0)
+        coreGlowNode.xScale = flicker
+        muzzleNode.setScale(0.95 + 0.14 * abs(sin(CGFloat(pulseTime) * 32.0)))
+        muzzleNode.zRotation = 0.08 * sin(CGFloat(pulseTime) * 26.0)
+    }
+
+    func shutdownAndRemove() {
+        removeAllActions()
+        run(SKAction.sequence([
+            SKAction.group([
+                SKAction.scaleX(to: 0.05, duration: 0.16),
+                SKAction.fadeOut(withDuration: 0.16)
+            ]),
+            SKAction.removeFromParent()
+        ]))
     }
 }

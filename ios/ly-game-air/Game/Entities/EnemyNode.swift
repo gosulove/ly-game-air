@@ -31,7 +31,7 @@ final class EnemyNode: SKSpriteNode {
         self.hoverStopY = sceneHeight * CGFloat.random(in: 0.62...0.76)
         self.sineAmplitude = CGFloat.random(in: 36...58)
         self.sineFrequency = CGFloat.random(in: 2.0...2.8)
-        self.fireCooldown = TimeInterval.random(in: 0.45...min(1.1, definition.fireInterval))
+        self.fireCooldown = TimeInterval.random(in: 0.40...min(1.0, definition.fireInterval))
 
         let texture = SKTexture(imageNamed: definition.sprite)
         texture.filteringMode = .linear
@@ -103,12 +103,28 @@ final class EnemyNode: SKSpriteNode {
             let clampedX = max(26, min(sceneSize.width - 26, newX))
             position = CGPoint(x: clampedX, y: newY)
 
+        case "dive_right":
+            // High-speed diagonal swoop from upper-left to lower-right (Stealth Dart)
+            let vx = speed * 0.56
+            let vy = -speed * 0.92
+            position.x += vx * CGFloat(dt)
+            position.y += vy * CGFloat(dt)
+            zRotation = atan2(vy, vx) + (.pi / 2.0)
+
+        case "dive_left":
+            // High-speed diagonal swoop from upper-right to lower-left (Stealth Dart)
+            let vx = -speed * 0.56
+            let vy = -speed * 0.92
+            position.x += vx * CGFloat(dt)
+            position.y += vy * CGFloat(dt)
+            zRotation = atan2(vy, vx) + (.pi / 2.0)
+
         case "hover_strafe":
-            if elapsed < 4.4 && position.y > hoverStopY {
+            if elapsed < 4.6 && position.y > hoverStopY {
                 position.y -= speed * 1.45 * CGFloat(dt)
-            } else if elapsed < 4.4 {
+            } else if elapsed < 4.6 {
                 let strafeX = baseX + sin(CGFloat(elapsed) * 1.65) * 44.0
-                position.x = max(34, min(sceneSize.width - 34, strafeX))
+                position.x = max(36, min(sceneSize.width - 36, strafeX))
             } else {
                 position.y -= speed * 1.35 * CGFloat(dt)
             }
@@ -124,8 +140,10 @@ final class EnemyNode: SKSpriteNode {
 
         // Only fire while comfortably visible on screen
         if definition.fireInterval > 0,
-           position.y < sceneSize.height - 32,
-           position.y > sceneSize.height * 0.24 {
+           position.x > 16,
+           position.x < sceneSize.width - 16,
+           position.y < sceneSize.height - 28,
+           position.y > sceneSize.height * 0.22 {
             fireCooldown -= dt
             if fireCooldown <= 0 {
                 fireCooldown = definition.fireInterval
@@ -133,7 +151,9 @@ final class EnemyNode: SKSpriteNode {
             }
         }
 
-        return position.y < -size.height - 40
+        return position.y < -size.height - 48
+            || position.x < -size.width - 60
+            || position.x > sceneSize.width + size.width + 60
     }
 
     private func firePattern(
@@ -152,6 +172,16 @@ final class EnemyNode: SKSpriteNode {
             let vel = CGVector(dx: dx / len * bulletSpeed, dy: dy / len * bulletSpeed)
             onFireBullet(origin, vel, definition.bulletSprite, bulletSize)
 
+        case "double_aimed":
+            let dx = playerPos.x - origin.x
+            let dy = playerPos.y - origin.y
+            let baseAngle = atan2(dy, dx)
+            for offsetDeg in [-6.5, 6.5] {
+                let rad = baseAngle + CGFloat(offsetDeg * .pi / 180.0)
+                let vel = CGVector(dx: cos(rad) * bulletSpeed, dy: sin(rad) * bulletSpeed)
+                onFireBullet(origin, vel, definition.bulletSprite, bulletSize)
+            }
+
         case "double_forward":
             let leftOrigin = CGPoint(x: origin.x - 10, y: origin.y)
             let rightOrigin = CGPoint(x: origin.x + 10, y: origin.y)
@@ -165,6 +195,20 @@ final class EnemyNode: SKSpriteNode {
                 let rad = baseAngle + CGFloat(offsetDeg * .pi / 180.0)
                 let vel = CGVector(dx: cos(rad) * bulletSpeed, dy: sin(rad) * bulletSpeed)
                 onFireBullet(origin, vel, definition.bulletSprite, bulletSize)
+            }
+
+        case "fan_4_heavy":
+            // Heavy Gunship twin forward cannon fan barrage
+            let baseAngle = atan2(playerPos.y - origin.y, playerPos.x - origin.x)
+            let leftCannon = CGPoint(x: position.x - size.width * 0.20, y: position.y - size.height * 0.36)
+            let rightCannon = CGPoint(x: position.x + size.width * 0.20, y: position.y - size.height * 0.36)
+            for offsetDeg in [-18.0, -6.0] {
+                let rad = baseAngle + CGFloat(offsetDeg * .pi / 180.0)
+                onFireBullet(leftCannon, CGVector(dx: cos(rad) * bulletSpeed, dy: sin(rad) * bulletSpeed), definition.bulletSprite, bulletSize)
+            }
+            for offsetDeg in [6.0, 18.0] {
+                let rad = baseAngle + CGFloat(offsetDeg * .pi / 180.0)
+                onFireBullet(rightCannon, CGVector(dx: cos(rad) * bulletSpeed, dy: sin(rad) * bulletSpeed), definition.bulletSprite, bulletSize)
             }
 
         case "fan_5":

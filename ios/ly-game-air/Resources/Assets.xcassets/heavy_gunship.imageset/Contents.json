@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "heavy_gunship.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

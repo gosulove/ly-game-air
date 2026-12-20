@@ -183,15 +183,15 @@
       ],
       "homingMissile": {
         "enabled": true,
-        "interval": 1.5,
-        "damage": 48,
-        "speed": 490.0,
-        "turnRateDegreesPerSecond": 300.0,
+        "interval": 0.85,
+        "damage": 65,
+        "speed": 520.0,
+        "turnRateDegreesPerSecond": 340.0,
         "sprite": "homing_missile",
-        "width": 15.0,
-        "height": 34.0,
-        "spawnOffsetsX": [-22.0, 22.0],
-        "spawnOffsetY": 4.0
+        "width": 22.0,
+        "height": 48.0,
+        "spawnOffsetsX": [-26.0, 26.0],
+        "spawnOffsetY": 6.0
       }
     }
   ]

@@ -2,7 +2,8 @@ import Foundation
 import AVFoundation
 
 /// Lightweight procedural arcade sound effect synthesizer using AVAudioEngine.
-/// Requires zero external audio assets and gracefully respects silent mode and mute state.
+/// Tuned for warm, non-fatiguing arcade cannon punches, deeper homing missile launches,
+/// and throttled rapid-fire playback without audio clipping.
 final class ArcadeAudioEngine {
     static let shared = ArcadeAudioEngine()
 
@@ -12,6 +13,8 @@ final class ArcadeAudioEngine {
         case enemyHit
         case explosionSmall
         case explosionLarge
+        case electricExplosion
+        case heavyCannonShot
         case pickup
         case powerUp
         case playerHit
@@ -56,7 +59,7 @@ final class ArcadeAudioEngine {
             players.append(node)
         }
 
-        engine.mainMixerNode.outputVolume = 0.42
+        engine.mainMixerNode.outputVolume = 0.38
         buildBuffers(format: format)
 
         do {
@@ -72,7 +75,19 @@ final class ArcadeAudioEngine {
         guard engine.isRunning, let buffer = buffers[effect], !players.isEmpty else { return }
 
         let now = ProcessInfo.processInfo.systemUptime
-        let minGap: TimeInterval = (effect == .playerShot || effect == .enemyHit) ? 0.065 : 0.03
+        let minGap: TimeInterval
+        switch effect {
+        case .playerShot:
+            // Smooth rhythmic throttle so high-rate LV.3/LV.4 auto-fire never overlaps or clips
+            minGap = 0.115
+        case .enemyHit:
+            minGap = 0.085
+        case .missileLaunch:
+            minGap = 0.14
+        default:
+            minGap = 0.035
+        }
+
         if let prev = lastPlayedTime[effect], now - prev < minGap {
             return
         }
@@ -87,31 +102,32 @@ final class ArcadeAudioEngine {
     }
 
     private func buildBuffers(format: AVAudioFormat) {
-        buffers[.playerShot] = makeTone(format: format, duration: 0.055, startFreq: 1120, endFreq: 420, volume: 0.16, wave: .triangle)
-        buffers[.missileLaunch] = makeNoiseSweep(format: format, duration: 0.20, startFreq: 520, endFreq: 180, volume: 0.26, noiseMix: 0.55)
-        buffers[.enemyHit] = makeTone(format: format, duration: 0.04, startFreq: 680, endFreq: 260, volume: 0.14, wave: .square)
-        buffers[.explosionSmall] = makeNoiseSweep(format: format, duration: 0.24, startFreq: 190, endFreq: 48, volume: 0.36, noiseMix: 0.78)
-        buffers[.explosionLarge] = makeNoiseSweep(format: format, duration: 0.52, startFreq: 140, endFreq: 32, volume: 0.50, noiseMix: 0.82)
-        buffers[.pickup] = makeChime(format: format, notes: [660, 880], noteDuration: 0.065, volume: 0.26)
-        buffers[.powerUp] = makeChime(format: format, notes: [523, 659, 784, 1046], noteDuration: 0.07, volume: 0.30)
-        buffers[.playerHit] = makeNoiseSweep(format: format, duration: 0.26, startFreq: 240, endFreq: 65, volume: 0.45, noiseMix: 0.65)
-        buffers[.bombBlast] = makeNoiseSweep(format: format, duration: 0.75, startFreq: 160, endFreq: 26, volume: 0.58, noiseMix: 0.85)
-        buffers[.bossWarning] = makeChime(format: format, notes: [440, 311, 440, 311], noteDuration: 0.18, volume: 0.34)
-        buffers[.laserBeam] = makeNoiseSweep(format: format, duration: 0.45, startFreq: 860, endFreq: 240, volume: 0.36, noiseMix: 0.35)
-        buffers[.stageClear] = makeChime(format: format, notes: [523, 659, 784, 1046, 1318], noteDuration: 0.11, volume: 0.32)
+        // Warm, low-mid rounded cannon pulse (soft sine + gentle 2nd harmonic, low volume, zero harsh buzz)
+        buffers[.playerShot] = makeSoftCannonPulse(format: format, duration: 0.058, startFreq: 340, endFreq: 118, volume: 0.095)
+        // Deeper pressurized missile whoosh-thump clearly distinct from main guns
+        buffers[.missileLaunch] = makeMissileWhoosh(format: format, duration: 0.24, startFreq: 260, endFreq: 78, volume: 0.22)
+        // Soft damped metallic tick for bullet impacts (replaces harsh square wave)
+        buffers[.enemyHit] = makeSoftCannonPulse(format: format, duration: 0.036, startFreq: 420, endFreq: 190, volume: 0.075)
+        buffers[.explosionSmall] = makeNoiseSweep(format: format, duration: 0.24, startFreq: 175, endFreq: 44, volume: 0.34, noiseMix: 0.72)
+        buffers[.explosionLarge] = makeNoiseSweep(format: format, duration: 0.54, startFreq: 130, endFreq: 30, volume: 0.48, noiseMix: 0.78)
+        buffers[.electricExplosion] = makeElectricZap(format: format, duration: 0.42, volume: 0.34)
+        buffers[.heavyCannonShot] = makeNoiseSweep(format: format, duration: 0.18, startFreq: 165, endFreq: 52, volume: 0.26, noiseMix: 0.48)
+        buffers[.pickup] = makeChime(format: format, notes: [660, 880], noteDuration: 0.065, volume: 0.24)
+        buffers[.powerUp] = makeChime(format: format, notes: [523, 659, 784, 1046], noteDuration: 0.07, volume: 0.28)
+        buffers[.playerHit] = makeNoiseSweep(format: format, duration: 0.26, startFreq: 220, endFreq: 60, volume: 0.42, noiseMix: 0.62)
+        buffers[.bombBlast] = makeNoiseSweep(format: format, duration: 0.78, startFreq: 150, endFreq: 24, volume: 0.54, noiseMix: 0.80)
+        buffers[.bossWarning] = makeChime(format: format, notes: [440, 311, 440, 311], noteDuration: 0.18, volume: 0.32)
+        buffers[.laserBeam] = makeNoiseSweep(format: format, duration: 0.45, startFreq: 680, endFreq: 210, volume: 0.30, noiseMix: 0.32)
+        buffers[.stageClear] = makeChime(format: format, notes: [523, 659, 784, 1046, 1318], noteDuration: 0.11, volume: 0.30)
     }
 
-    private enum WaveType {
-        case sine, square, triangle
-    }
-
-    private func makeTone(
+    /// Rounded low-pass arcade cannon pulse with smooth attack/decay and zero harsh high harmonics.
+    private func makeSoftCannonPulse(
         format: AVAudioFormat,
         duration: Double,
         startFreq: Double,
         endFreq: Double,
-        volume: Float,
-        wave: WaveType
+        volume: Float
     ) -> AVAudioPCMBuffer? {
         let frameCount = AVAudioFrameCount(duration * sampleRate)
         guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCount),
@@ -119,21 +135,78 @@ final class ArcadeAudioEngine {
         buffer.frameLength = frameCount
 
         var phase = 0.0
+        var lpState: Float = 0.0
+        let alpha: Float = 0.28
         for i in 0..<Int(frameCount) {
             let t = Double(i) / Double(frameCount)
-            let freq = startFreq + (endFreq - startFreq) * t
+            let freq = startFreq * pow(endFreq / startFreq, t)
             phase += 2.0 * Double.pi * freq / sampleRate
-            let env = Float(1.0 - t) * Float(min(1.0, Double(i) / 40.0))
-            let raw: Double
-            switch wave {
-            case .sine:
-                raw = sin(phase)
-            case .square:
-                raw = sin(phase) >= 0 ? 1.0 : -1.0
-            case .triangle:
-                raw = (2.0 / Double.pi) * asin(sin(phase))
-            }
-            data[i] = Float(raw) * env * volume
+            let attack = Float(min(1.0, Double(i) / 70.0))
+            let decay = pow(Float(1.0 - t), 1.65)
+            // Fundamental sine + subtle warm 2nd harmonic
+            let raw = Float(0.82 * sin(phase) + 0.18 * sin(phase * 2.0)) * attack * decay
+            lpState += alpha * (raw - lpState)
+            data[i] = lpState * volume
+        }
+        return buffer
+    }
+
+    /// Deep pressurized whoosh-thump for LV.4 homing missiles.
+    private func makeMissileWhoosh(
+        format: AVAudioFormat,
+        duration: Double,
+        startFreq: Double,
+        endFreq: Double,
+        volume: Float
+    ) -> AVAudioPCMBuffer? {
+        let frameCount = AVAudioFrameCount(duration * sampleRate)
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCount),
+              let data = buffer.floatChannelData?[0] else { return nil }
+        buffer.frameLength = frameCount
+
+        var phase = 0.0
+        var seed: UInt32 = 0x9E3779B9
+        var lpNoise: Float = 0.0
+        for i in 0..<Int(frameCount) {
+            let t = Double(i) / Double(frameCount)
+            let freq = startFreq * pow(endFreq / startFreq, t)
+            phase += 2.0 * Double.pi * freq / sampleRate
+
+            seed = seed &* 1664525 &+ 1013904223
+            let white = Float(Int32(bitPattern: seed)) / Float(Int32.max)
+            // Soft low-passed air whoosh
+            lpNoise += 0.14 * (white - lpNoise)
+
+            let thump = Float(sin(phase)) * pow(Float(1.0 - t), 1.8)
+            let whooshEnv = Float(min(1.0, t * 7.0)) * pow(Float(1.0 - t), 1.25)
+            data[i] = (thump * 0.55 + lpNoise * whooshEnv * 0.85) * volume
+        }
+        return buffer
+    }
+
+    /// Crackling electric discharge sound for Power Station destruction.
+    private func makeElectricZap(
+        format: AVAudioFormat,
+        duration: Double,
+        volume: Float
+    ) -> AVAudioPCMBuffer? {
+        let frameCount = AVAudioFrameCount(duration * sampleRate)
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCount),
+              let data = buffer.floatChannelData?[0] else { return nil }
+        buffer.frameLength = frameCount
+
+        var phase = 0.0
+        var seed: UInt32 = 0x51A7F3C1
+        for i in 0..<Int(frameCount) {
+            let t = Double(i) / Double(frameCount)
+            let mod = sin(2.0 * Double.pi * 42.0 * t)
+            let freq = 260.0 + 180.0 * mod * (1.0 - t)
+            phase += 2.0 * Double.pi * freq / sampleRate
+            seed = seed &* 1664525 &+ 1013904223
+            let spark = Float(Int32(bitPattern: seed)) / Float(Int32.max)
+            let burst = (Int(t * 28.0) % 2 == 0) ? Float(1.0) : Float(0.35)
+            let env = pow(Float(1.0 - t), 1.35) * burst
+            data[i] = (Float(sin(phase)) * 0.65 + spark * 0.35) * env * volume
         }
         return buffer
     }
@@ -153,15 +226,17 @@ final class ArcadeAudioEngine {
 
         var phase = 0.0
         var seed: UInt32 = 0x12345678
+        var lpNoise: Float = 0.0
         for i in 0..<Int(frameCount) {
             let t = Double(i) / Double(frameCount)
             let freq = startFreq + (endFreq - startFreq) * t
             phase += 2.0 * Double.pi * freq / sampleRate
             seed = seed &* 1664525 &+ 1013904223
-            let noise = Float(Int32(bitPattern: seed)) / Float(Int32.max)
+            let rawNoise = Float(Int32(bitPattern: seed)) / Float(Int32.max)
+            lpNoise += 0.26 * (rawNoise - lpNoise)
             let tone = Float(sin(phase))
             let env = pow(Float(1.0 - t), 1.45)
-            data[i] = (tone * (1.0 - noiseMix) + noise * noiseMix) * env * volume
+            data[i] = (tone * (1.0 - noiseMix) + lpNoise * noiseMix) * env * volume
         }
         return buffer
     }

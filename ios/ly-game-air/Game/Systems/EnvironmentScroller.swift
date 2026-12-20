@@ -32,7 +32,6 @@ final class EnvironmentScroller {
         let seaTexture = SKTexture(imageNamed: level.seaTileSprite)
         seaTexture.filteringMode = .linear
 
-        // Square tile stretched proportionally to cover full scene width seamlessly
         let tileSide = max(sceneSize.width, sceneSize.height * 0.65)
         self.tileHeight = tileSide
         let tilesNeeded = Int(ceil(sceneSize.height / tileSide)) + 2
@@ -46,7 +45,6 @@ final class EnvironmentScroller {
             seaTiles.append(tile)
         }
 
-        // Pre-seed two atmospheric clouds for instant depth on launch
         spawnCloud(sceneSize: sceneSize, y: sceneSize.height * 0.72, xNormalized: 0.14)
         spawnCloud(sceneSize: sceneSize, y: sceneSize.height * 0.36, xNormalized: 0.86)
     }
@@ -72,7 +70,7 @@ final class EnvironmentScroller {
             }
         }
 
-        // 2. Trigger data-driven coastal islands, boats, and structures
+        // 2. Trigger data-driven coastal islands, armed patrol boats, and structures
         while nextEventIndex < level.environmentEvents.count,
               level.environmentEvents[nextEventIndex].time <= stageTime {
             let event = level.environmentEvents[nextEventIndex]
@@ -80,7 +78,7 @@ final class EnvironmentScroller {
             spawnEnvironmentEvent(event, sceneSize: sceneSize, onSpawnCoastalTarget: onSpawnCoastalTarget)
         }
 
-        // 3. Scroll islands & boats
+        // 3. Scroll islands
         scenicProps.removeAll { item in
             item.node.position.y -= baseSpeed * item.speedMultiplier * CGFloat(dt)
             if item.node.position.y < -item.node.size.height - 120 {
@@ -115,28 +113,43 @@ final class EnvironmentScroller {
     ) {
         guard let worldNode else { return }
 
+        let x = sceneSize.width * CGFloat(event.xNormalized)
+
+        // Armed Naval Patrol Boat spawns as a destructible combat coastal unit
+        if event.kind == "boat", let boatDef = enemiesCatalog.coastalTargets["patrol_boat"] {
+            let y = sceneSize.height + CGFloat(boatDef.height) * 0.6
+            let boatNode = CoastalStructureNode(
+                definition: boatDef,
+                position: CGPoint(x: x, y: y),
+                scrollSpeedMultiplier: CGFloat(event.speedMultiplier),
+                zPositionOverride: ZLayer.boat
+            )
+            boatNode.zRotation = CGFloat.random(in: -0.14...0.14)
+            worldNode.addChild(boatNode)
+            onSpawnCoastalTarget(boatNode)
+            return
+        }
+
         let texture = SKTexture(imageNamed: event.sprite)
         texture.filteringMode = .linear
         let size = CGSize(width: event.width, height: event.height)
-        let x = sceneSize.width * CGFloat(event.xNormalized)
         let y = sceneSize.height + size.height * 0.55
 
         let node = SKSpriteNode(texture: texture, size: size)
         node.position = CGPoint(x: x, y: y)
-        node.zPosition = (event.kind == "boat") ? ZLayer.boat : ZLayer.island
-        if event.kind == "boat" {
-            // Patrol boat sails slightly angled across the waves
-            node.zRotation = CGFloat.random(in: -0.25...0.25)
-        }
+        node.zPosition = ZLayer.island
         worldNode.addChild(node)
         scenicProps.append((node: node, speedMultiplier: CGFloat(event.speedMultiplier)))
 
-        // Attach coastal military structures (AA Battery, Hangar, Radar, Fuel Tanks, Naval Dock)
         if let structures = event.structures {
             for placement in structures {
                 guard let def = enemiesCatalog.coastalTargets[placement.targetId] else { continue }
                 let pos = CGPoint(x: x + CGFloat(placement.offsetX), y: y + CGFloat(placement.offsetY))
-                let structureNode = CoastalStructureNode(definition: def, position: pos)
+                let structureNode = CoastalStructureNode(
+                    definition: def,
+                    position: pos,
+                    scrollSpeedMultiplier: CGFloat(event.speedMultiplier)
+                )
                 worldNode.addChild(structureNode)
                 onSpawnCoastalTarget(structureNode)
             }

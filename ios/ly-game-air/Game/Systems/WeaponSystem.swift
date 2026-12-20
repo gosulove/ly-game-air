@@ -11,7 +11,7 @@ final class WeaponSystem {
 
     func reset() {
         cannonTimer = 0
-        missileTimer = 0.4
+        missileTimer = 0.25
     }
 
     func update(
@@ -49,13 +49,13 @@ final class WeaponSystem {
             onCannonFired()
         }
 
-        // LV.4 Wing-mounted auto-seeking homing missiles
+        // LV.4 Wing-mounted homing missiles — always fire on interval even when no enemy is present
         if let missileCfg = levelConfig.homingMissile, missileCfg.enabled {
             missileTimer -= dt
             if missileTimer <= 0 {
                 missileTimer = missileCfg.interval
                 for (idx, offsetX) in missileCfg.spawnOffsetsX.enumerated() {
-                    let spreadAngleDeg: Double = (idx == 0) ? -22.0 : 22.0
+                    let spreadAngleDeg: Double = (idx == 0) ? -14.0 : 14.0
                     let rad = CGFloat((90.0 - spreadAngleDeg) * .pi / 180.0)
                     let speed = CGFloat(missileCfg.speed)
                     let vel = CGVector(dx: cos(rad) * speed, dy: sin(rad) * speed)

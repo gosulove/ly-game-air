@@ -8,6 +8,8 @@ final class ProjectileNode: SKSpriteNode {
     var velocity: CGVector
     private let speedMagnitude: CGFloat
     private let turnRateRadians: CGFloat
+    private let maxHomingDuration: TimeInterval
+    private var age: TimeInterval = 0
     private var trailTimer: TimeInterval = 0
 
     init(
@@ -18,21 +20,25 @@ final class ProjectileNode: SKSpriteNode {
         damage: Int,
         isPlayerProjectile: Bool,
         isHoming: Bool = false,
-        turnRateDegreesPerSecond: Double = 0
+        turnRateDegreesPerSecond: Double = 0,
+        maxHomingDuration: TimeInterval = 10.0
     ) {
         self.damage = damage
         self.isPlayerProjectile = isPlayerProjectile
         self.isHoming = isHoming
         self.velocity = velocity
-        self.speedMagnitude = hypot(velocity.dx, velocity.dy)
+        self.speedMagnitude = max(1.0, hypot(velocity.dx, velocity.dy))
         self.turnRateRadians = CGFloat(turnRateDegreesPerSecond * .pi / 180.0)
+        self.maxHomingDuration = maxHomingDuration
 
         let texture = SKTexture(imageNamed: textureName)
         texture.filteringMode = .linear
 
         super.init(texture: texture, color: .clear, size: size)
 
-        self.name = isPlayerProjectile ? (isHoming ? "player_missile" : "player_bullet") : "enemy_bullet"
+        self.name = isPlayerProjectile
+            ? (isHoming ? "player_missile" : "player_bullet")
+            : (isHoming ? "enemy_sam_missile" : "enemy_bullet")
         self.position = position
         self.zPosition = ZLayer.projectile
 
@@ -45,7 +51,7 @@ final class ProjectileNode: SKSpriteNode {
             body.contactTestBitMask = PhysicsCategory.enemy | PhysicsCategory.boss | PhysicsCategory.coastalTarget
         } else {
             let radius = min(size.width, size.height) * 0.34
-            body = SKPhysicsBody(circleOfRadius: max(3.0, radius))
+            body = SKPhysicsBody(circleOfRadius: max(3.5, radius))
             body.categoryBitMask = PhysicsCategory.enemyBullet
             body.contactTestBitMask = PhysicsCategory.player
         }
@@ -63,10 +69,10 @@ final class ProjectileNode: SKSpriteNode {
     private func updateOrientation() {
         let angle = atan2(velocity.dy, velocity.dx)
         if isPlayerProjectile {
-            // Player bullet & missile sprites point UP (+Y = pi/2)
+            // Player bullet & homing missile sprites point UP (+Y = pi/2)
             zRotation = angle - (.pi / 2.0)
         } else {
-            // Enemy teardrop bullets point DOWN (-Y = -pi/2)
+            // Enemy teardrop, cannon shell, and SAM missile sprites point DOWN (-Y = -pi/2)
             zRotation = angle + (.pi / 2.0)
         }
     }
@@ -76,34 +82,50 @@ final class ProjectileNode: SKSpriteNode {
         dt: TimeInterval,
         sceneSize: CGSize,
         homingTarget: CGPoint?,
-        onSpawnMissileTrail: ((CGPoint) -> Void)? = nil
+        onSpawnMissileTrail: ((CGPoint, Bool) -> Void)? = nil
     ) -> Bool {
-        if isHoming, let target = homingTarget {
-            let desiredAngle = atan2(target.y - position.y, target.x - position.x)
-            let currentAngle = atan2(velocity.dy, velocity.dx)
-            var delta = desiredAngle - currentAngle
-            while delta > .pi { delta -= 2.0 * .pi }
-            while delta < -.pi { delta += 2.0 * .pi }
-
-            let maxTurn = turnRateRadians * CGFloat(dt)
-            let clampedDelta = max(-maxTurn, min(maxTurn, delta))
-            let newAngle = currentAngle + clampedDelta
-            velocity = CGVector(dx: cos(newAngle) * speedMagnitude, dy: sin(newAngle) * speedMagnitude)
-            updateOrientation()
-        }
+        age += dt
 
         if isHoming {
+            let currentAngle = atan2(velocity.dy, velocity.dx)
+            var desiredAngle: CGFloat?
+
+            if age <= maxHomingDuration, let target = homingTarget {
+                desiredAngle = atan2(target.y - position.y, target.x - position.x)
+            } else if isPlayerProjectile && homingTarget == nil {
+                // When sky is clear, straighten player homing missiles smoothly straight UP (+Y)
+                desiredAngle = .pi / 2.0
+            }
+
+            if let targetAngle = desiredAngle {
+                var delta = targetAngle - currentAngle
+                while delta > .pi { delta -= 2.0 * .pi }
+                while delta < -.pi { delta += 2.0 * .pi }
+
+                let maxTurn = turnRateRadians * CGFloat(dt)
+                let clampedDelta = max(-maxTurn, min(maxTurn, delta))
+                let newAngle = currentAngle + clampedDelta
+                velocity = CGVector(dx: cos(newAngle) * speedMagnitude, dy: sin(newAngle) * speedMagnitude)
+                updateOrientation()
+            }
+
+            // Dense smoke + tail flame emission directly from missile nozzle
             trailTimer += dt
-            if trailTimer >= 0.03 {
+            let emitGap: TimeInterval = isPlayerProjectile ? 0.022 : 0.045
+            if trailTimer >= emitGap {
                 trailTimer = 0
-                onSpawnMissileTrail?(position)
+                let tailOffset = size.height * 0.44
+                let nx = velocity.dx / speedMagnitude
+                let ny = velocity.dy / speedMagnitude
+                let nozzlePos = CGPoint(x: position.x - nx * tailOffset, y: position.y - ny * tailOffset)
+                onSpawnMissileTrail?(nozzlePos, !isPlayerProjectile)
             }
         }
 
         position.x += velocity.dx * CGFloat(dt)
         position.y += velocity.dy * CGFloat(dt)
 
-        let margin: CGFloat = 64.0
+        let margin: CGFloat = 72.0
         return position.x < -margin
             || position.x > sceneSize.width + margin
             || position.y < -margin

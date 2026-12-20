@@ -3,153 +3,233 @@
   "stageNumber": 1,
   "title": "STAGE 1",
   "subtitle": "SEA FRONT",
-  "scrollSpeed": 62.0,
+  "scrollSpeed": 66.0,
   "seaTileSprite": "sea_tile",
   "bossTriggerTime": 45.0,
   "bossWarningDuration": 2.6,
   "bossId": "aerial_fortress_titan",
   "environmentEvents": [
     {
-      "time": 1.5,
+      "time": 0.8,
       "kind": "boat",
       "sprite": "patrol_boat",
-      "xNormalized": 0.26,
-      "width": 34.0,
-      "height": 68.0,
-      "speedMultiplier": 0.72
+      "xNormalized": 0.28,
+      "width": 44.0,
+      "height": 112.0,
+      "speedMultiplier": 0.85
     },
     {
-      "time": 4.0,
+      "time": 2.8,
       "kind": "island",
       "sprite": "island_atoll",
       "xNormalized": 0.88,
-      "width": 170.0,
-      "height": 170.0,
-      "speedMultiplier": 1.0
+      "width": 175.0,
+      "height": 175.0,
+      "speedMultiplier": 1.0,
+      "structures": [
+        { "targetId": "aa_battery", "offsetX": -18.0, "offsetY": 6.0 }
+      ]
     },
     {
-      "time": 8.5,
+      "time": 6.0,
       "kind": "boat",
       "sprite": "patrol_boat",
-      "xNormalized": 0.72,
-      "width": 32.0,
-      "height": 64.0,
-      "speedMultiplier": 0.80
+      "xNormalized": 0.68,
+      "width": 44.0,
+      "height": 112.0,
+      "speedMultiplier": 0.88
     },
     {
-      "time": 12.0,
+      "time": 9.0,
       "kind": "island",
       "sprite": "island_tropical_left",
       "xNormalized": 0.06,
-      "width": 230.0,
-      "height": 340.0,
+      "width": 245.0,
+      "height": 360.0,
       "speedMultiplier": 1.0,
       "structures": [
-        { "targetId": "naval_dock", "offsetX": 74.0, "offsetY": -58.0 },
-        { "targetId": "aa_battery", "offsetX": 36.0, "offsetY": 52.0 }
+        { "targetId": "naval_dock", "offsetX": 80.0, "offsetY": -82.0 },
+        { "targetId": "command_tower", "offsetX": 42.0, "offsetY": 16.0 },
+        { "targetId": "aa_battery", "offsetX": 52.0, "offsetY": 106.0 }
       ]
     },
     {
-      "time": 20.5,
+      "time": 13.8,
+      "kind": "boat",
+      "sprite": "patrol_boat",
+      "xNormalized": 0.54,
+      "width": 44.0,
+      "height": 112.0,
+      "speedMultiplier": 0.82
+    },
+    {
+      "time": 16.5,
       "kind": "island",
       "sprite": "island_tropical_right",
       "xNormalized": 0.94,
-      "width": 240.0,
-      "height": 350.0,
+      "width": 255.0,
+      "height": 370.0,
       "speedMultiplier": 1.0,
       "structures": [
-        { "targetId": "military_hangar", "offsetX": -56.0, "offsetY": 44.0 },
-        { "targetId": "fuel_tanks", "offsetX": -46.0, "offsetY": -56.0 }
+        { "targetId": "military_hangar", "offsetX": -60.0, "offsetY": 96.0 },
+        { "targetId": "helipad", "offsetX": -62.0, "offsetY": 8.0 },
+        { "targetId": "fuel_tanks", "offsetX": -48.0, "offsetY": -76.0 },
+        { "targetId": "coastal_cannon", "offsetX": -92.0, "offsetY": -14.0 }
       ]
     },
     {
-      "time": 29.0,
+      "time": 21.8,
       "kind": "boat",
       "sprite": "patrol_boat",
-      "xNormalized": 0.45,
-      "width": 34.0,
-      "height": 68.0,
-      "speedMultiplier": 0.75
+      "xNormalized": 0.42,
+      "width": 44.0,
+      "height": 112.0,
+      "speedMultiplier": 0.86
     },
     {
-      "time": 31.5,
+      "time": 24.5,
       "kind": "island",
       "sprite": "island_tropical_left",
-      "xNormalized": 0.08,
-      "width": 230.0,
-      "height": 340.0,
+      "xNormalized": 0.06,
+      "width": 255.0,
+      "height": 370.0,
       "speedMultiplier": 1.0,
       "structures": [
-        { "targetId": "radar_station", "offsetX": 46.0, "offsetY": 42.0 },
-        { "targetId": "aa_battery", "offsetX": 52.0, "offsetY": -58.0 }
+        { "targetId": "munitions_depot", "offsetX": 54.0, "offsetY": 88.0 },
+        { "targetId": "power_station", "offsetX": 52.0, "offsetY": -10.0 },
+        { "targetId": "sam_launcher", "offsetX": 78.0, "offsetY": -94.0 }
       ]
     },
     {
-      "time": 38.5,
+      "time": 29.8,
+      "kind": "boat",
+      "sprite": "patrol_boat",
+      "xNormalized": 0.72,
+      "width": 44.0,
+      "height": 112.0,
+      "speedMultiplier": 0.84
+    },
+    {
+      "time": 31.4,
+      "kind": "boat",
+      "sprite": "patrol_boat",
+      "xNormalized": 0.30,
+      "width": 44.0,
+      "height": 112.0,
+      "speedMultiplier": 0.88
+    },
+    {
+      "time": 33.2,
       "kind": "island",
-      "sprite": "island_atoll",
-      "xNormalized": 0.86,
-      "width": 160.0,
-      "height": 160.0,
+      "sprite": "island_tropical_right",
+      "xNormalized": 0.94,
+      "width": 255.0,
+      "height": 370.0,
       "speedMultiplier": 1.0,
       "structures": [
-        { "targetId": "aa_battery", "offsetX": -10.0, "offsetY": 0.0 }
+        { "targetId": "radar_station", "offsetX": -56.0, "offsetY": 96.0 },
+        { "targetId": "command_tower", "offsetX": -56.0, "offsetY": 4.0 },
+        { "targetId": "coastal_cannon", "offsetX": -84.0, "offsetY": -84.0 },
+        { "targetId": "sam_launcher", "offsetX": -92.0, "offsetY": 44.0 }
+      ]
+    },
+    {
+      "time": 39.2,
+      "kind": "island",
+      "sprite": "island_atoll",
+      "xNormalized": 0.14,
+      "width": 175.0,
+      "height": 175.0,
+      "speedMultiplier": 1.0,
+      "structures": [
+        { "targetId": "munitions_depot", "offsetX": 14.0, "offsetY": 24.0 },
+        { "targetId": "aa_battery", "offsetX": 24.0, "offsetY": -34.0 }
       ]
     }
   ],
   "waves": [
     {
-      "time": 2.0,
-      "enemyType": "swift_drone",
-      "count": 4,
-      "interval": 0.42,
-      "formation": "line_diagonal_right",
-      "startXNormalized": 0.20,
-      "pattern": "sine",
-      "guaranteedDrop": "coin"
-    },
-    {
-      "time": 5.5,
-      "enemyType": "red_interceptor",
-      "count": 3,
-      "interval": 0.28,
-      "formation": "v_shape",
-      "startXNormalized": 0.50,
-      "pattern": "straight",
-      "guaranteedDrop": "power"
-    },
-    {
-      "time": 9.2,
+      "time": 1.2,
       "enemyType": "swift_drone",
       "count": 5,
       "interval": 0.36,
-      "formation": "line_diagonal_left",
-      "startXNormalized": 0.80,
+      "formation": "line_diagonal_right",
+      "startXNormalized": 0.18,
       "pattern": "sine",
       "guaranteedDrop": "coin"
     },
     {
-      "time": 12.8,
-      "enemyType": "tactical_helicopter",
-      "count": 2,
-      "interval": 0.55,
-      "formation": "dual_flank",
-      "startXNormalized": 0.50,
-      "pattern": "hover_strafe",
-      "guaranteedDrop": "coin"
-    },
-    {
-      "time": 16.5,
+      "time": 3.8,
       "enemyType": "red_interceptor",
-      "count": 5,
+      "count": 3,
       "interval": 0.25,
       "formation": "v_shape",
-      "startXNormalized": 0.36,
+      "startXNormalized": 0.50,
       "pattern": "straight",
       "guaranteedDrop": "power"
     },
     {
-      "time": 20.0,
+      "time": 6.4,
+      "enemyType": "stealth_dart",
+      "count": 3,
+      "interval": 0.38,
+      "formation": "line_diagonal_right",
+      "startXNormalized": 0.14,
+      "pattern": "dive_right",
+      "guaranteedDrop": "coin"
+    },
+    {
+      "time": 8.8,
+      "enemyType": "swift_drone",
+      "count": 5,
+      "interval": 0.32,
+      "formation": "line_diagonal_left",
+      "startXNormalized": 0.84,
+      "pattern": "sine",
+      "guaranteedDrop": "coin"
+    },
+    {
+      "time": 11.2,
+      "enemyType": "tactical_helicopter",
+      "count": 2,
+      "interval": 0.45,
+      "formation": "dual_flank",
+      "startXNormalized": 0.50,
+      "pattern": "hover_strafe",
+      "guaranteedDrop": "power"
+    },
+    {
+      "time": 13.8,
+      "enemyType": "red_interceptor",
+      "count": 5,
+      "interval": 0.24,
+      "formation": "v_shape",
+      "startXNormalized": 0.38,
+      "pattern": "straight",
+      "guaranteedDrop": "coin"
+    },
+    {
+      "time": 16.4,
+      "enemyType": "heavy_gunship",
+      "count": 1,
+      "interval": 0.0,
+      "formation": "center",
+      "startXNormalized": 0.44,
+      "pattern": "hover_strafe",
+      "guaranteedDrop": "power"
+    },
+    {
+      "time": 18.6,
+      "enemyType": "stealth_dart",
+      "count": 4,
+      "interval": 0.32,
+      "formation": "line_diagonal_left",
+      "startXNormalized": 0.86,
+      "pattern": "dive_left",
+      "guaranteedDrop": "coin"
+    },
+    {
+      "time": 20.8,
       "enemyType": "twin_prop_bomber",
       "count": 1,
       "interval": 0.0,
@@ -162,61 +242,91 @@
       "time": 23.0,
       "enemyType": "swift_drone",
       "count": 6,
-      "interval": 0.30,
+      "interval": 0.26,
       "formation": "line_diagonal_right",
-      "startXNormalized": 0.18,
+      "startXNormalized": 0.16,
       "pattern": "sine",
       "guaranteedDrop": "coin"
     },
     {
-      "time": 26.8,
+      "time": 25.4,
       "enemyType": "tactical_helicopter",
       "count": 2,
-      "interval": 0.45,
+      "interval": 0.40,
       "formation": "dual_flank",
       "startXNormalized": 0.50,
       "pattern": "hover_strafe",
       "guaranteedDrop": "bomb"
     },
     {
-      "time": 30.2,
-      "enemyType": "red_interceptor",
-      "count": 4,
-      "interval": 0.26,
-      "formation": "spread_row",
+      "time": 28.0,
+      "enemyType": "heavy_gunship",
+      "count": 2,
+      "interval": 0.55,
+      "formation": "dual_flank",
       "startXNormalized": 0.50,
-      "pattern": "straight",
+      "pattern": "hover_strafe",
       "guaranteedDrop": "power"
     },
     {
-      "time": 33.8,
+      "time": 30.8,
+      "enemyType": "stealth_dart",
+      "count": 4,
+      "interval": 0.28,
+      "formation": "line_diagonal_right",
+      "startXNormalized": 0.14,
+      "pattern": "dive_right",
+      "guaranteedDrop": "coin"
+    },
+    {
+      "time": 33.2,
+      "enemyType": "red_interceptor",
+      "count": 5,
+      "interval": 0.24,
+      "formation": "spread_row",
+      "startXNormalized": 0.50,
+      "pattern": "straight",
+      "guaranteedDrop": "coin"
+    },
+    {
+      "time": 35.6,
       "enemyType": "twin_prop_bomber",
       "count": 2,
-      "interval": 0.8,
+      "interval": 0.75,
       "formation": "dual_flank",
       "startXNormalized": 0.50,
       "pattern": "slow_advance",
       "guaranteedDrop": "power"
     },
     {
-      "time": 38.2,
-      "enemyType": "swift_drone",
-      "count": 5,
+      "time": 38.4,
+      "enemyType": "stealth_dart",
+      "count": 4,
       "interval": 0.28,
       "formation": "line_diagonal_left",
-      "startXNormalized": 0.82,
-      "pattern": "sine",
+      "startXNormalized": 0.86,
+      "pattern": "dive_left",
       "guaranteedDrop": "coin"
     },
     {
-      "time": 40.5,
-      "enemyType": "tactical_helicopter",
+      "time": 40.4,
+      "enemyType": "heavy_gunship",
       "count": 2,
-      "interval": 0.35,
+      "interval": 0.45,
       "formation": "dual_flank",
       "startXNormalized": 0.50,
       "pattern": "hover_strafe",
       "guaranteedDrop": "health"
+    },
+    {
+      "time": 42.4,
+      "enemyType": "swift_drone",
+      "count": 5,
+      "interval": 0.25,
+      "formation": "v_shape",
+      "startXNormalized": 0.50,
+      "pattern": "straight",
+      "guaranteedDrop": "coin"
     }
   ]
 }

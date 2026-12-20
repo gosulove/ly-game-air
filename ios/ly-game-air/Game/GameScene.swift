@@ -88,7 +88,6 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         weaponSystem.reset()
         waveSpawner.reset()
 
-        // Spawn player jet smoothly flying in from bottom into starting position
         let pCfg = bundle.gameConfig.player
         player = PlayerNode(config: pCfg)
         let startX = size.width * CGFloat(pCfg.startPositionNormalized.x)
@@ -174,14 +173,13 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         isBombActive = true
         gameState.bombCount -= 1
 
-        // 1.5s invulnerability shield + shockwave VFX + haptics + SFX
         player.activateInvulnerability(duration: bombCfg.invulnerabilityDuration, showShield: true)
         vfx.spawnBombShockwave(at: player.position, duration: bombCfg.shockwaveDuration)
         vfx.shakeCamera(worldNode: worldNode, intensity: 12.0, duration: 0.45)
         ArcadeAudioEngine.shared.play(.bombBlast)
         impactHeavy.impactOccurred()
 
-        // 1. Clear all active enemy projectiles immediately
+        // 1. Clear all active enemy projectiles (including SAM homing missiles & heavy cannon shells)
         for bullet in enemyProjectiles {
             vfx.spawnBulletCancelSpark(at: bullet.position)
             bullet.removeFromParent()
@@ -198,7 +196,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         }
         enemies.removeAll { $0.isDead }
 
-        // 3. Heavy damage to destructible coastal targets
+        // 3. Heavy damage to destructible coastal targets, turrets, and patrol boats
         for target in coastalTargets where target.definition.destructible && !target.isDestroyed {
             if target.applyDamage(bombCfg.mediumEnemyDamage) {
                 handleCoastalTargetDestroyed(target)
@@ -229,7 +227,6 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
 
         guard !isPaused else { return }
 
-        // Scroll ocean, islands, clouds, and coastal structures continuously
         environmentScroller.update(dt: dt, stageTime: stageTime, sceneSize: size) { [weak self] structure in
             self?.coastalTargets.append(structure)
         }
@@ -329,13 +326,24 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
     private func updateCoastalTargets(dt: TimeInterval) {
         let scrollSpeed = CGFloat(bundle.level.scrollSpeed)
         coastalTargets.removeAll { target in
+            if target.parent == nil { return true }
             let offScreen = target.update(
                 dt: dt,
                 scrollSpeed: scrollSpeed,
                 sceneSize: size,
                 playerPosition: player.position,
-                onFireBullet: { [weak self] origin, velocity, sprite, bulletSize in
-                    self?.spawnEnemyBullet(at: origin, velocity: velocity, sprite: sprite, bulletSize: bulletSize)
+                onFire: { [weak self] payload in
+                    guard let self else { return }
+                    if let sfx = payload.soundEffect {
+                        ArcadeAudioEngine.shared.play(sfx)
+                    }
+                    self.spawnEnemyBullet(
+                        at: payload.origin,
+                        velocity: payload.velocity,
+                        sprite: payload.sprite,
+                        bulletSize: payload.bulletSize,
+                        isHomingSAM: payload.isHomingSAM
+                    )
                 }
             )
             if offScreen {
@@ -379,16 +387,16 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
     }
 
     private func updateProjectiles(dt: TimeInterval) {
-        let highestHPTargePos = findBestHomingTarget()
+        let highestHPTargetPos = findBestHomingTarget()
 
         playerProjectiles.removeAll { projectile in
             if projectile.parent == nil { return true }
             let remove = projectile.update(
                 dt: dt,
                 sceneSize: size,
-                homingTarget: projectile.isHoming ? highestHPTargePos : nil,
-                onSpawnMissileTrail: { [weak self] pos in
-                    self?.vfx.spawnMissileTrail(at: pos)
+                homingTarget: projectile.isHoming ? highestHPTargetPos : nil,
+                onSpawnMissileTrail: { [weak self] pos, isEnemySAM in
+                    self?.vfx.spawnMissileTrail(at: pos, isEnemySAM: isEnemySAM)
                 }
             )
             if remove {
@@ -400,7 +408,14 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
 
         enemyProjectiles.removeAll { projectile in
             if projectile.parent == nil { return true }
-            let remove = projectile.update(dt: dt, sceneSize: size, homingTarget: nil)
+            let remove = projectile.update(
+                dt: dt,
+                sceneSize: size,
+                homingTarget: projectile.isHoming ? player.position : nil,
+                onSpawnMissileTrail: { [weak self] pos, isEnemySAM in
+                    self?.vfx.spawnMissileTrail(at: pos, isEnemySAM: isEnemySAM)
+                }
+            )
             if remove {
                 projectile.removeFromParent()
                 return true
@@ -426,7 +441,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         }
     }
 
-    /// Selects the highest-HP living enemy on screen (prioritizing active Boss Titan) for LV.4 homing missiles.
+    /// Selects the highest-HP living target on screen (prioritizing Boss Titan) for LV.4 homing missiles.
     private func findBestHomingTarget() -> CGPoint? {
         if let activeBoss = boss, !activeBoss.isDefeated, !activeBoss.isEntering {
             return activeBoss.position
@@ -452,15 +467,35 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         return bestPos
     }
 
-    private func spawnEnemyBullet(at position: CGPoint, velocity: CGVector, sprite: String, bulletSize: CGFloat) {
-        let aspect: CGFloat = (sprite == "enemy_bullet_orb") ? 1.0 : 1.38
+    private func spawnEnemyBullet(
+        at position: CGPoint,
+        velocity: CGVector,
+        sprite: String,
+        bulletSize: CGFloat,
+        isHomingSAM: Bool = false
+    ) {
+        let aspect: CGFloat
+        switch sprite {
+        case "enemy_bullet_orb":
+            aspect = 1.0
+        case "enemy_sam_missile":
+            aspect = 2.05
+        case "enemy_cannon_shell":
+            aspect = 1.80
+        default:
+            aspect = 1.38
+        }
+
         let bullet = ProjectileNode(
             textureName: sprite,
             size: CGSize(width: bulletSize, height: bulletSize * aspect),
             position: position,
             velocity: velocity,
             damage: bundle.gameConfig.damage.enemyBullet,
-            isPlayerProjectile: false
+            isPlayerProjectile: false,
+            isHoming: isHomingSAM,
+            turnRateDegreesPerSecond: isHomingSAM ? 66.0 : 0.0,
+            maxHomingDuration: isHomingSAM ? 2.5 : 0.0
         )
         worldNode.addChild(bullet)
         enemyProjectiles.append(bullet)
@@ -514,7 +549,6 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         gameState.addScore(defeatedBoss.definition.score)
         gameState.kills += 1
 
-        // Clear remaining enemy projectiles & minions cleanly
         for bullet in enemyProjectiles {
             vfx.spawnBulletCancelSpark(at: bullet.position)
             bullet.removeFromParent()
@@ -530,7 +564,6 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         let bossSize = defeatedBoss.size
         var sequence: [SKAction] = []
 
-        // Dramatic chain of 9 staggered hull explosions across 1.6 seconds
         for i in 0..<9 {
             sequence.append(SKAction.run { [weak self] in
                 guard let self else { return }
@@ -544,7 +577,6 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
             sequence.append(SKAction.wait(forDuration: 0.17))
         }
 
-        // Final massive detonation & Stage Clear presentation
         sequence.append(SKAction.run { [weak self, weak defeatedBoss] in
             guard let self else { return }
             self.vfx.spawnBombShockwave(at: bossPos, duration: 0.7)
@@ -572,7 +604,6 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         let maskB = contact.bodyB.categoryBitMask
         let combined = maskA | maskB
 
-        // Player bullet vs Enemy
         if combined == (PhysicsCategory.playerBullet | PhysicsCategory.enemy) {
             let bullet = (maskA == PhysicsCategory.playerBullet ? contact.bodyA.node : contact.bodyB.node) as? ProjectileNode
             let enemy = (maskA == PhysicsCategory.enemy ? contact.bodyA.node : contact.bodyB.node) as? EnemyNode
@@ -589,7 +620,6 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
             return
         }
 
-        // Player bullet vs Coastal Target
         if combined == (PhysicsCategory.playerBullet | PhysicsCategory.coastalTarget) {
             let bullet = (maskA == PhysicsCategory.playerBullet ? contact.bodyA.node : contact.bodyB.node) as? ProjectileNode
             let target = (maskA == PhysicsCategory.coastalTarget ? contact.bodyA.node : contact.bodyB.node) as? CoastalStructureNode
@@ -606,7 +636,6 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
             return
         }
 
-        // Player bullet vs Boss
         if combined == (PhysicsCategory.playerBullet | PhysicsCategory.boss) {
             let bullet = (maskA == PhysicsCategory.playerBullet ? contact.bodyA.node : contact.bodyB.node) as? ProjectileNode
             if let bullet, bullet.parent != nil {
@@ -619,7 +648,6 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
             return
         }
 
-        // Player vs Enemy Bullet (-20 HP)
         if combined == (PhysicsCategory.player | PhysicsCategory.enemyBullet) {
             let bullet = (maskA == PhysicsCategory.enemyBullet ? contact.bodyA.node : contact.bodyB.node) as? ProjectileNode
             if let bullet, bullet.parent != nil {
@@ -629,7 +657,6 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
             return
         }
 
-        // Player vs Enemy Aircraft (-25 HP)
         if combined == (PhysicsCategory.player | PhysicsCategory.enemy) {
             let enemy = (maskA == PhysicsCategory.enemy ? contact.bodyA.node : contact.bodyB.node) as? EnemyNode
             if let enemy, !enemy.isDead {
@@ -641,7 +668,6 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
             return
         }
 
-        // Player vs Boss Body or Wide Core Laser (-30 HP)
         if combined == (PhysicsCategory.player | PhysicsCategory.boss)
             || combined == (PhysicsCategory.player | PhysicsCategory.bossLaser) {
             applyPlayerDamage(bundle.gameConfig.damage.bossBodyOrLaser)
@@ -673,18 +699,76 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
 
     private func handleCoastalTargetDestroyed(_ target: CoastalStructureNode) {
         let pos = target.position
-        vfx.spawnExplosion(at: pos, scale: 1.55)
-        vfx.spawnFloatingText("+\(target.definition.score)", at: pos, color: UIColor(red: 1.0, green: 0.85, blue: 0.35, alpha: 1.0), fontSize: 14)
-        vfx.shakeCamera(worldNode: worldNode, intensity: 5.5, duration: 0.2)
-        ArcadeAudioEngine.shared.play(.explosionLarge)
-        impactMedium.impactOccurred()
-
         gameState.addScore(target.definition.score)
         gameState.kills += 1
 
-        if Double.random(in: 0...1) <= target.definition.dropChance {
-            let kind: PickupKind = (Double.random(in: 0...1) < 0.45) ? .coin : (gameState.hp < 70 ? .health : .power)
-            spawnPickup(kind: kind, at: pos)
+        switch target.definition.deathEffect {
+        case "coin_shower":
+            // Command Tower: massive coin fountain!
+            vfx.spawnExplosion(at: pos, scale: 1.7)
+            vfx.spawnFloatingText("JACKPOT +\(target.definition.score)", at: pos, color: UIColor(red: 1.0, green: 0.90, blue: 0.25, alpha: 1.0), fontSize: 15)
+            vfx.shakeCamera(worldNode: worldNode, intensity: 6.5, duration: 0.22)
+            ArcadeAudioEngine.shared.play(.explosionLarge)
+            impactMedium.impactOccurred()
+
+            for i in 0..<6 {
+                let angle = (2.0 * .pi / 6.0) * CGFloat(i) + CGFloat.random(in: -0.2...0.2)
+                let offset = CGPoint(x: cos(angle) * CGFloat.random(in: 22...46), y: sin(angle) * CGFloat.random(in: 18...40))
+                spawnPickup(kind: .coin, at: CGPoint(x: pos.x + offset.x, y: pos.y + offset.y))
+            }
+
+        case "chain_detonation":
+            // Munitions Depot & Fuel Tanks: massive chain blast with splash damage!
+            vfx.spawnChainDetonation(at: pos, worldNode: worldNode)
+            vfx.spawnFloatingText("CHAIN BLAST +\(target.definition.score)", at: pos, color: UIColor(red: 1.0, green: 0.62, blue: 0.18, alpha: 1.0), fontSize: 15)
+            impactHeavy.impactOccurred()
+
+            // Deal splash damage (140) to nearby air enemies and adjacent coastal targets
+            let splashRadius: CGFloat = 115.0
+            for enemy in enemies where !enemy.isDead {
+                if hypot(enemy.position.x - pos.x, enemy.position.y - pos.y) <= splashRadius {
+                    if enemy.applyDamage(140) {
+                        handleEnemyDestroyed(enemy)
+                    }
+                }
+            }
+            for other in coastalTargets where other !== target && other.definition.destructible && !other.isDestroyed {
+                if hypot(other.position.x - pos.x, other.position.y - pos.y) <= splashRadius {
+                    if other.applyDamage(120) {
+                        handleCoastalTargetDestroyed(other)
+                    }
+                }
+            }
+
+            if Double.random(in: 0...1) <= target.definition.dropChance {
+                spawnPickup(kind: .power, at: pos)
+            }
+
+        case "electric_burst":
+            // Power Station: vivid blue electric arc discharge!
+            vfx.spawnElectricExplosion(at: pos)
+            vfx.spawnFloatingText("POWER OUT +\(target.definition.score)", at: pos, color: UIColor(red: 0.45, green: 0.92, blue: 1.0, alpha: 1.0), fontSize: 15)
+            vfx.shakeCamera(worldNode: worldNode, intensity: 6.5, duration: 0.24)
+            ArcadeAudioEngine.shared.play(.electricExplosion)
+            impactMedium.impactOccurred()
+
+            if Double.random(in: 0...1) <= target.definition.dropChance {
+                let drop: PickupKind = (gameState.hp < 75) ? .health : .coin
+                spawnPickup(kind: drop, at: pos)
+            }
+
+        default:
+            vfx.spawnExplosion(at: pos, scale: 1.55)
+            vfx.spawnFloatingText("+\(target.definition.score)", at: pos, color: UIColor(red: 1.0, green: 0.85, blue: 0.35, alpha: 1.0), fontSize: 14)
+            vfx.shakeCamera(worldNode: worldNode, intensity: 5.5, duration: 0.2)
+            ArcadeAudioEngine.shared.play(.explosionLarge)
+            impactMedium.impactOccurred()
+
+            if Double.random(in: 0...1) <= target.definition.dropChance {
+                let roll = Double.random(in: 0...1)
+                let kind: PickupKind = (roll < 0.45) ? .coin : (roll < 0.72 ? (gameState.hp < 75 ? .health : .power) : .bomb)
+                spawnPickup(kind: kind, at: pos)
+            }
         }
     }
 

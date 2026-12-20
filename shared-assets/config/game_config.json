@@ -33,7 +33,7 @@
     "maxCount": 3,
     "invulnerabilityDuration": 1.5,
     "smallEnemyDamage": 9999,
-    "mediumEnemyDamage": 240,
+    "mediumEnemyDamage": 420,
     "bossDamagePercent": 0.18,
     "shockwaveDuration": 0.65
   },

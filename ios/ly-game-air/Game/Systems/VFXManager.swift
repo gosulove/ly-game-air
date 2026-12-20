@@ -37,6 +37,117 @@ final class VFXManager {
         ]))
     }
 
+    /// Vivid electric blue discharge burst for Power Station destruction.
+    func spawnElectricExplosion(at position: CGPoint) {
+        guard let scene else { return }
+        spawnExplosion(at: position, scale: 1.45)
+
+        // Bright cyan-blue plasma flash ring
+        let ring = SKShapeNode(circleOfRadius: 16)
+        ring.fillColor = UIColor(red: 0.30, green: 0.84, blue: 1.0, alpha: 0.55)
+        ring.strokeColor = UIColor(red: 0.72, green: 0.96, blue: 1.0, alpha: 1.0)
+        ring.lineWidth = 3.0
+        ring.glowWidth = 8.0
+        ring.position = position
+        ring.zPosition = ZLayer.vfx + 1
+        scene.addChild(ring)
+        ring.run(SKAction.sequence([
+            SKAction.group([
+                SKAction.scale(to: 4.5, duration: 0.34),
+                SKAction.fadeOut(withDuration: 0.34)
+            ]),
+            SKAction.removeFromParent()
+        ]))
+
+        // 7 jagged radiating electric lightning bolts
+        for i in 0..<7 {
+            let baseAngle = (2.0 * .pi / 7.0) * CGFloat(i) + CGFloat.random(in: -0.25...0.25)
+            let path = CGMutablePath()
+            path.move(to: .zero)
+            var dist: CGFloat = 0
+            for seg in 1...4 {
+                dist = CGFloat(seg) * CGFloat.random(in: 14...21)
+                let jitter = baseAngle + CGFloat.random(in: -0.35...0.35)
+                path.addLine(to: CGPoint(x: cos(jitter) * dist, y: sin(jitter) * dist))
+            }
+            let bolt = SKShapeNode(path: path)
+            bolt.strokeColor = (i % 2 == 0)
+                ? UIColor(red: 0.45, green: 0.92, blue: 1.0, alpha: 1.0)
+                : UIColor(red: 0.85, green: 0.98, blue: 1.0, alpha: 1.0)
+            bolt.lineWidth = 2.6
+            bolt.glowWidth = 5.0
+            bolt.position = position
+            bolt.zPosition = ZLayer.vfx + 2
+            scene.addChild(bolt)
+
+            bolt.run(SKAction.sequence([
+                SKAction.wait(forDuration: Double(i) * 0.025),
+                SKAction.fadeAlpha(to: 0.25, duration: 0.06),
+                SKAction.fadeAlpha(to: 1.0, duration: 0.05),
+                SKAction.fadeOut(withDuration: 0.22),
+                SKAction.removeFromParent()
+            ]))
+        }
+
+        // Flying blue electric spark motes
+        for _ in 0..<14 {
+            let spark = SKShapeNode(circleOfRadius: CGFloat.random(in: 2.2...4.0))
+            spark.fillColor = UIColor(red: 0.60, green: 0.95, blue: 1.0, alpha: 1.0)
+            spark.strokeColor = .white
+            spark.lineWidth = 0.8
+            spark.position = position
+            spark.zPosition = ZLayer.vfx + 2
+            scene.addChild(spark)
+            let ang = CGFloat.random(in: 0...(2 * .pi))
+            let rad = CGFloat.random(in: 38...88)
+            spark.run(SKAction.sequence([
+                SKAction.group([
+                    SKAction.moveBy(x: cos(ang) * rad, y: sin(ang) * rad, duration: 0.40),
+                    SKAction.fadeOut(withDuration: 0.40)
+                ]),
+                SKAction.removeFromParent()
+            ]))
+        }
+    }
+
+    /// Dramatic multi-blast chain detonation for Munitions Depot and Fuel Storage Tanks.
+    func spawnChainDetonation(at position: CGPoint, worldNode: SKNode) {
+        guard let scene else { return }
+
+        // Local expanding blast wave ring
+        let wave = SKSpriteNode(texture: shockwaveTexture)
+        wave.position = position
+        wave.size = CGSize(width: 36, height: 36)
+        wave.zPosition = ZLayer.vfx + 1
+        wave.blendMode = .add
+        scene.addChild(wave)
+        wave.run(SKAction.sequence([
+            SKAction.group([
+                SKAction.scale(to: 5.5, duration: 0.42),
+                SKAction.fadeOut(withDuration: 0.42)
+            ]),
+            SKAction.removeFromParent()
+        ]))
+
+        // 5 staggered overlapping explosions
+        for i in 0..<5 {
+            let delay = Double(i) * 0.08
+            let offset = (i == 0) ? CGPoint.zero : CGPoint(x: CGFloat.random(in: -34...34), y: CGFloat.random(in: -28...28))
+            let scale: CGFloat = (i == 0) ? 1.85 : CGFloat.random(in: 1.05...1.55)
+            scene.run(SKAction.sequence([
+                SKAction.wait(forDuration: delay),
+                SKAction.run { [weak self, weak worldNode] in
+                    guard let self else { return }
+                    self.spawnExplosion(at: CGPoint(x: position.x + offset.x, y: position.y + offset.y), scale: scale)
+                    if let worldNode {
+                        self.shakeCamera(worldNode: worldNode, intensity: 7.0, duration: 0.16)
+                    }
+                    ArcadeAudioEngine.shared.play(i == 0 ? .explosionLarge : .explosionSmall)
+                }
+            ]))
+        }
+    }
+
     func spawnHitSpark(at position: CGPoint) {
         guard let scene else { return }
         let spark = SKShapeNode(circleOfRadius: 5.0)
@@ -75,19 +186,47 @@ final class VFXManager {
         ]))
     }
 
-    func spawnMissileTrail(at position: CGPoint) {
+    /// Prominent billowing white smoke trail + vivid golden-orange exhaust flame glow for homing missiles.
+    func spawnMissileTrail(at position: CGPoint, isEnemySAM: Bool = false) {
         guard let scene else { return }
-        let puff = SKShapeNode(circleOfRadius: 3.5)
-        puff.fillColor = UIColor(red: 0.35, green: 0.90, blue: 1.0, alpha: 0.75)
-        puff.strokeColor = .clear
-        puff.position = position
-        puff.zPosition = ZLayer.projectile - 1
-        scene.addChild(puff)
 
-        puff.run(SKAction.sequence([
+        // 1. Billowing bright white smoke puff (clearly legible against deep blue ocean)
+        let smokeRadius: CGFloat = isEnemySAM ? 4.2 : 5.2
+        let smoke = SKShapeNode(circleOfRadius: smokeRadius)
+        smoke.fillColor = UIColor(white: 0.96, alpha: isEnemySAM ? 0.72 : 0.84)
+        smoke.strokeColor = UIColor(white: 1.0, alpha: 0.35)
+        smoke.lineWidth = 1.0
+        smoke.position = CGPoint(
+            x: position.x + CGFloat.random(in: -1.8...1.8),
+            y: position.y + CGFloat.random(in: -1.8...1.8)
+        )
+        smoke.zPosition = ZLayer.projectile - 2
+        scene.addChild(smoke)
+
+        let smokeLife: TimeInterval = isEnemySAM ? 0.38 : 0.44
+        smoke.run(SKAction.sequence([
             SKAction.group([
-                SKAction.scale(to: 2.0, duration: 0.22),
-                SKAction.fadeOut(withDuration: 0.22)
+                SKAction.scale(to: 2.6, duration: smokeLife),
+                SKAction.fadeOut(withDuration: smokeLife)
+            ]),
+            SKAction.removeFromParent()
+        ]))
+
+        // 2. Bright golden-orange nozzle fire spark
+        let flame = SKShapeNode(circleOfRadius: isEnemySAM ? 3.2 : 4.2)
+        flame.fillColor = isEnemySAM
+            ? UIColor(red: 1.0, green: 0.42, blue: 0.12, alpha: 0.95)
+            : UIColor(red: 1.0, green: 0.78, blue: 0.22, alpha: 0.95)
+        flame.strokeColor = UIColor(red: 1.0, green: 0.96, blue: 0.75, alpha: 0.9)
+        flame.lineWidth = 1.0
+        flame.position = position
+        flame.zPosition = ZLayer.projectile - 1
+        scene.addChild(flame)
+
+        flame.run(SKAction.sequence([
+            SKAction.group([
+                SKAction.scale(to: 0.35, duration: 0.13),
+                SKAction.fadeOut(withDuration: 0.13)
             ]),
             SKAction.removeFromParent()
         ]))
@@ -117,7 +256,6 @@ final class VFXManager {
     func spawnBombShockwave(at origin: CGPoint, duration: TimeInterval) {
         guard let scene else { return }
 
-        // Expanding golden-white shockwave ring
         let wave = SKSpriteNode(texture: shockwaveTexture)
         wave.position = origin
         wave.size = CGSize(width: 60, height: 60)
@@ -138,7 +276,6 @@ final class VFXManager {
             SKAction.removeFromParent()
         ]))
 
-        // Brief screen flash overlay
         let flash = SKSpriteNode(color: UIColor(red: 1.0, green: 0.96, blue: 0.85, alpha: 0.72), size: scene.size)
         flash.position = CGPoint(x: scene.size.width * 0.5, y: scene.size.height * 0.5)
         flash.zPosition = ZLayer.vfx + 3

@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "enemy_sam_missile.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

@@ -164,13 +164,18 @@ struct EnemiesCatalog: Codable {
         let maxHP: Int
         let score: Int
         let sprite: String
+        let baseSprite: String?
+        let turretSprite: String?
         let width: Double
         let height: Double
         let destructible: Bool
+        let attackType: String?
         let fireInterval: Double
         let bulletSpeed: Double
         let bulletSprite: String
+        let bulletSize: Double?
         let dropChance: Double
+        let deathEffect: String?
     }
 
     struct BossPhase1Config: Codable {

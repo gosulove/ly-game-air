@@ -24,7 +24,10 @@ targets:
           - "**/*.md"
           - "Info.plist"
           - "Resources/Config/**"
+          - "Resources/Audio/**"
       - path: ly-game-air/Resources/Config
+        type: folder
+      - path: ly-game-air/Resources/Audio
         type: folder
     settings:
       base:

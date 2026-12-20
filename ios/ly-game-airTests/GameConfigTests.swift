@@ -189,4 +189,10 @@ final class GameConfigTests: XCTestCase {
         XCTAssertNil(reloadedStore.savedName)
         defaults.removePersistentDomain(forName: suiteName)
     }
+
+    func testBundledStage1BGMAudioExists() {
+        let appBundle = Bundle(for: GameScene.self)
+        let bgmURL = ArcadeAudioEngine.resolveAudioURL(resourceName: "bgm_stage1", fileExtension: "mp3", bundle: appBundle)
+        XCTAssertNotNil(bgmURL, "Expected bundled bgm_stage1.mp3 in Audio resources")
+    }
 }

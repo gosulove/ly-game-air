@@ -20,9 +20,11 @@ SHARED_ASSETS = os.path.join(REPO_ROOT, "shared-assets")
 IOS_RESOURCES = os.path.join(REPO_ROOT, "ios", "ly-game-air", "Resources")
 XCASSETS = os.path.join(IOS_RESOURCES, "Assets.xcassets")
 IOS_CONFIG = os.path.join(IOS_RESOURCES, "Config")
+IOS_AUDIO = os.path.join(IOS_RESOURCES, "Audio")
 
 SPRITE_FOLDERS = ["sprites", "projectiles", "pickups", "environment", "ui"]
-NAME_PATTERN = re.compile(r"^[a-z0-9_]+\.(png|json|jpeg|jpg)$")
+AUDIO_EXTENSIONS = (".mp3", ".wav", ".m4a", ".ogg")
+NAME_PATTERN = re.compile(r"^[a-z0-9_]+\.(png|json|jpeg|jpg|mp3|wav|m4a|ogg)$")
 
 
 def validate_naming() -> list[str]:
@@ -151,7 +153,23 @@ def sync_ios_assets():
                 shutil.copy2(src, os.path.join(IOS_CONFIG, fname))
                 config_count += 1
 
-    print(f"Synced {synced_count} lossless PNG imagesets + AppIcon and {config_count} JSON configs to iOS Resources.")
+    # Sync Audio files (BGM / SFX)
+    if os.path.exists(IOS_AUDIO):
+        shutil.rmtree(IOS_AUDIO)
+    os.makedirs(IOS_AUDIO, exist_ok=True)
+    audio_src_dir = os.path.join(SHARED_ASSETS, "audio")
+    audio_count = 0
+    if os.path.isdir(audio_src_dir):
+        for fname in sorted(os.listdir(audio_src_dir)):
+            if fname.lower().endswith(AUDIO_EXTENSIONS):
+                src = os.path.join(audio_src_dir, fname)
+                shutil.copy2(src, os.path.join(IOS_AUDIO, fname))
+                audio_count += 1
+
+    print(
+        f"Synced {synced_count} lossless PNG imagesets + AppIcon, "
+        f"{config_count} JSON configs, and {audio_count} audio files to iOS Resources."
+    )
 
 
 def main():

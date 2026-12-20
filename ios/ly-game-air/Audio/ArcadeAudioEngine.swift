@@ -34,7 +34,15 @@ final class ArcadeAudioEngine {
     private var isSetup = false
     private var lastPlayedTime: [SoundEffect: TimeInterval] = [:]
 
-    var isMuted: Bool = false
+    private var bgmPlayer: AVAudioPlayer?
+    private var currentBGMName: String?
+    private let bgmDefaultVolume: Float = 0.50
+
+    var isMuted: Bool = false {
+        didSet {
+            bgmPlayer?.volume = isMuted ? 0.0 : bgmDefaultVolume
+        }
+    }
 
     private init() {}
 
@@ -69,6 +77,63 @@ final class ArcadeAudioEngine {
         } catch {
             // Audio is non-critical; fail silently if audio hardware is unavailable.
         }
+    }
+
+    // MARK: - Background Music (BGM) Playback
+
+    /// Starts (or restarts) stage BGM cleanly from 0:00 with infinite looping.
+    func startBGMFromBeginning(resourceName: String = "bgm_stage1", fileExtension: String = "mp3") {
+        prepareIfNeeded()
+
+        if bgmPlayer == nil || currentBGMName != resourceName {
+            guard let url = Self.resolveAudioURL(resourceName: resourceName, fileExtension: fileExtension) else {
+                return
+            }
+            do {
+                let player = try AVAudioPlayer(contentsOf: url)
+                player.numberOfLoops = -1
+                player.volume = isMuted ? 0.0 : bgmDefaultVolume
+                player.prepareToPlay()
+                bgmPlayer = player
+                currentBGMName = resourceName
+            } catch {
+                return
+            }
+        }
+
+        guard let player = bgmPlayer else { return }
+        player.stop()
+        player.currentTime = 0
+        player.numberOfLoops = -1
+        player.volume = isMuted ? 0.0 : bgmDefaultVolume
+        player.prepareToPlay()
+        player.play()
+    }
+
+    func pauseBGM() {
+        guard let player = bgmPlayer, player.isPlaying else { return }
+        player.pause()
+    }
+
+    func resumeBGM() {
+        guard let player = bgmPlayer, !player.isPlaying else { return }
+        player.volume = isMuted ? 0.0 : bgmDefaultVolume
+        player.play()
+    }
+
+    func stopBGM() {
+        guard let player = bgmPlayer else { return }
+        player.stop()
+        player.currentTime = 0
+    }
+
+    static func resolveAudioURL(
+        resourceName: String,
+        fileExtension: String = "mp3",
+        bundle: Bundle = .main
+    ) -> URL? {
+        return bundle.url(forResource: resourceName, withExtension: fileExtension, subdirectory: "Audio")
+            ?? bundle.url(forResource: resourceName, withExtension: fileExtension)
     }
 
     func play(_ effect: SoundEffect) {

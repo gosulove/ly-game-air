@@ -76,6 +76,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
     func prepareTitleScreen() {
         removeAllActions()
         stopUltraCannon(animated: false)
+        ArcadeAudioEngine.shared.stopBGM()
         worldNode.removeAllChildren()
         worldNode.position = .zero
 
@@ -153,6 +154,9 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         targetPlayerPosition = CGPoint(x: startX, y: startY)
         worldNode.addChild(player)
 
+        // Start or restart looping stage BGM cleanly from 0:00
+        ArcadeAudioEngine.shared.startBGMFromBeginning()
+
         vfx.spawnFloatingText(
             "\(bundle.level.title): \(bundle.level.subtitle)",
             at: CGPoint(x: size.width * 0.5, y: size.height * 0.56),
@@ -164,8 +168,13 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
     func setGamePaused(_ paused: Bool) {
         isPaused = paused
         gameState.isPaused = paused
-        if !paused {
+        if paused {
+            ArcadeAudioEngine.shared.pauseBGM()
+        } else {
             lastUpdateTime = 0
+            if isGameplayControllable {
+                ArcadeAudioEngine.shared.resumeBGM()
+            }
         }
     }
 
@@ -803,6 +812,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
             defeatedBoss?.removeFromParent()
             self.boss = nil
             self.gameState.bossActive = false
+            ArcadeAudioEngine.shared.stopBGM()
             ArcadeAudioEngine.shared.play(.stageClear)
             self.notificationHaptic.notificationOccurred(.success)
         })
@@ -1175,6 +1185,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
 
         if gameState.hp <= 0 {
             stopUltraCannon(animated: true)
+            ArcadeAudioEngine.shared.stopBGM()
             vfx.spawnExplosion(at: player.position, style: .heavy, scale: 1.3)
             player.isHidden = true
             player.physicsBody = nil

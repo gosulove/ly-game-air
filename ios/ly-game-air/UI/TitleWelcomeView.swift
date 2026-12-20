@@ -74,12 +74,20 @@ struct TitleWelcomeView: View {
                 .padding(.horizontal, 18)
                 .padding(.top, 10)
 
-                Spacer(minLength: 8)
+                Spacer(minLength: 6)
 
-                // Arcade Title Emblem
-                VStack(spacing: 4) {
+                // Personal Creator Badge ("BY 冬天梁") — Home Screen Only, centered above AIR WAR
+                VStack(spacing: 6) {
+                    Image("creator_badge")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 118, height: 118)
+                        .shadow(color: Color(red: 0.03, green: 0.12, blue: 0.28).opacity(0.85), radius: 14, y: 4)
+                        .shadow(color: Color(red: 0.24, green: 0.62, blue: 0.96).opacity(0.32), radius: 10, y: 0)
+                        .accessibilityLabel("Thanks for Playing, By 冬天梁")
+
                     Text("AIR WAR")
-                        .font(.system(size: 40, weight: .black, design: .rounded))
+                        .font(.system(size: 36, weight: .black, design: .rounded))
                         .foregroundStyle(
                             LinearGradient(
                                 colors: [
@@ -90,16 +98,16 @@ struct TitleWelcomeView: View {
                                 endPoint: .bottom
                             )
                         )
-                        .tracking(3.8)
+                        .tracking(3.6)
                         .shadow(color: .black.opacity(0.75), radius: 6, y: 3)
 
                     Text("STAGE 1 • SEA FRONT")
-                        .font(.system(size: 12, weight: .heavy, design: .monospaced))
+                        .font(.system(size: 11.5, weight: .heavy, design: .monospaced))
                         .foregroundColor(Color(red: 0.68, green: 0.86, blue: 1.0))
                         .tracking(2.2)
                 }
 
-                Spacer(minLength: 14)
+                Spacer(minLength: 10)
 
                 // Main Arcade Mission Card (Name/Welcome + 3-Jet Hangar Selector + Start Button)
                 VStack(spacing: 14) {

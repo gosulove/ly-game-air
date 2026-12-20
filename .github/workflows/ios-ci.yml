@@ -14,12 +14,25 @@ concurrency:
 jobs:
   build-and-test:
     name: Build & Test (iOS Simulator)
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 25
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+
+      - name: Select Xcode 26+ & Print Version
+        run: |
+          CURRENT_MAJOR=$(xcodebuild -version | awk '/^Xcode / { split($2, v, "."); print v[1] }')
+          if [ -z "$CURRENT_MAJOR" ] || [ "$CURRENT_MAJOR" -lt 26 ]; then
+            TARGET_XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -vi beta | sort -V | tail -n 1 || true)
+            if [ -n "$TARGET_XCODE" ]; then
+              sudo xcode-select -s "$TARGET_XCODE/Contents/Developer"
+            fi
+          fi
+          echo "Active Developer Dir: $(xcode-select -p)"
+          xcodebuild -version
+          echo "iOS SDK Version: $(xcrun --sdk iphoneos --show-sdk-version)"
 
       - name: Validate Shared Assets & JSON Configs
         run: |

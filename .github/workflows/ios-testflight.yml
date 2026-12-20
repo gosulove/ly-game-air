@@ -14,7 +14,7 @@ on:
 jobs:
   deploy-testflight:
     name: Archive, Cloud Sign & Upload to TestFlight
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 35
 
     env:
@@ -25,6 +25,33 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+
+      - name: Select Xcode 26+ & Print Version
+        run: |
+          echo "Installed Xcode bundles:"
+          ls -d /Applications/Xcode*.app || true
+
+          CURRENT_MAJOR=$(xcodebuild -version | awk '/^Xcode / { split($2, v, "."); print v[1] }')
+          if [ -z "$CURRENT_MAJOR" ] || [ "$CURRENT_MAJOR" -lt 26 ]; then
+            TARGET_XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -vi beta | sort -V | tail -n 1 || true)
+            if [ -z "$TARGET_XCODE" ]; then
+              TARGET_XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1 || true)
+            fi
+            if [ -n "$TARGET_XCODE" ]; then
+              echo "Switching active Xcode to: $TARGET_XCODE"
+              sudo xcode-select -s "$TARGET_XCODE/Contents/Developer"
+            fi
+          fi
+
+          echo "Active Developer Dir: $(xcode-select -p)"
+          xcodebuild -version
+          echo "iOS SDK Version: $(xcrun --sdk iphoneos --show-sdk-version)"
+
+          FINAL_MAJOR=$(xcodebuild -version | awk '/^Xcode / { split($2, v, "."); print v[1] }')
+          if [ -z "$FINAL_MAJOR" ] || [ "$FINAL_MAJOR" -lt 26 ]; then
+            echo "ERROR: Xcode 26 or later is required for App Store Connect / TestFlight."
+            exit 1
+          fi
 
       - name: Verify Required TestFlight Secrets
         env:

@@ -1,6 +1,6 @@
 name: ly-game-air
 options:
-  bundleIdPrefix: com.gosulove
+  bundleIdPrefix: com.leongyutrading
   deploymentTarget:
     iOS: "17.0"
   xcodeVersion: "16.0"
@@ -29,7 +29,7 @@ targets:
     settings:
       base:
         INFOPLIST_FILE: ly-game-air/Info.plist
-        PRODUCT_BUNDLE_IDENTIFIER: com.gosulove.lygameair
+        PRODUCT_BUNDLE_IDENTIFIER: com.leongyutrading.lygameair
         PRODUCT_MODULE_NAME: ly_game_air
         PRODUCT_NAME: ly-game-air
         GENERATE_INFOPLIST_FILE: NO
@@ -43,7 +43,7 @@ targets:
       - target: ly-game-air
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.gosulove.lygameair.tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.leongyutrading.lygameair.tests
         GENERATE_INFOPLIST_FILE: YES
 schemes:
   ly-game-air:

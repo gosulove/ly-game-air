@@ -17,7 +17,7 @@ Go to **GitHub Repository -> Settings -> Secrets and variables -> Actions -> Sec
 
 | Variable Name | Default |
 |---|---|
-| `IOS_BUNDLE_ID` | `com.gosulove.lygameair` (override if you registered a different Bundle ID in App Store Connect). |
+| `IOS_BUNDLE_ID` | `com.leongyutrading.lygameair` (override if you registered a different Bundle ID in App Store Connect). |
 
 ## Triggering a TestFlight Build
 
